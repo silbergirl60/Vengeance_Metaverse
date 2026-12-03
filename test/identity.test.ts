@@ -1,6 +1,7 @@
 import { SELF, env } from "cloudflare:test";
 import { it, expect } from "vitest";
 import { newRecoveryCode, newDeviceKey, newId, hashKey } from "../src/worker/identity/keys";
+import { signupBucket } from "../src/worker/identity/routes";
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   SELF.fetch("https://example.com" + path, {
@@ -52,11 +53,28 @@ it("recovery code format", () => {
   expect(newId()).toMatch(/^[0-9A-Za-z]{16}$/);
 });
 
-it("limits 10 new users per IP per day", async () => {
+it("limits 30 new users per IPv4 per day (carrier NAT)", async () => {
   const h = { "CF-Connecting-IP": "3.3.3.3" };
-  for (let i = 0; i < 10; i++) expect((await mk(h)).status).toBe(201);
+  for (let i = 0; i < 30; i++) expect((await mk(h)).status).toBe(201);
   expect((await mk(h)).status).toBe(429);
   expect((await mk({ "CF-Connecting-IP": "3.3.3.4" })).status).toBe(201);
+});
+
+it("limits 10 new users per IPv6 /64 per day, across addresses in the prefix", async () => {
+  for (let i = 0; i < 10; i++) expect((await mk({ "CF-Connecting-IP": `2001:db8:aa:1::${(i + 1).toString(16)}` })).status).toBe(201);
+  // same /64 written differently (leading zeros, full form, uppercase) → same bucket
+  expect((await mk({ "CF-Connecting-IP": "2001:0DB8:00aa:0001:ffff:1:2:3" })).status).toBe(429);
+  expect((await mk({ "CF-Connecting-IP": "2001:db8:aa:2::1" })).status).toBe(201); // other /64
+  const row = await env.DB.prepare("SELECT count FROM ip_daily WHERE ip='2001:db8:aa:1::/64'").first<{ count: number }>();
+  expect(row!.count).toBe(11);
+});
+
+it("signupBucket normalizes IPv6 to its /64 and keeps IPv4 as-is", () => {
+  expect(signupBucket("1.2.3.4")).toEqual({ key: "1.2.3.4", cap: 30 });
+  expect(signupBucket("2001:db8::1")).toEqual({ key: "2001:db8:0:0::/64", cap: 10 });
+  expect(signupBucket("::1")).toEqual({ key: "0:0:0:0::/64", cap: 10 });
+  expect(signupBucket("fe80::1%eth0").key).toBe("fe80:0:0:0::/64");
+  expect(signupBucket("2001:db8:1:2:3::").key).toBe("2001:db8:1:2::/64");
 });
 
 it("missing CF-Connecting-IP counts as 'unknown'", async () => {

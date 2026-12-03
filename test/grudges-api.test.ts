@@ -1,25 +1,7 @@
-import { SELF, env } from "cloudflare:test";
+import { env } from "cloudflare:test";
 import { it, expect } from "vitest";
+import { call, user } from "./helpers";
 
-let ipn = 0;
-const call = (method: string, path: string, key?: string, body?: unknown) =>
-  SELF.fetch("https://example.com" + path, {
-    method,
-    headers: {
-      ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      ...(key ? { Authorization: `Device ${key}` } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-async function user(nickname: string) {
-  const res = await SELF.fetch("https://example.com/api/users", {
-    method: "POST",
-    headers: { "content-type": "application/json", "CF-Connecting-IP": `9.9.${Math.floor(ipn / 200)}.${ipn++ % 200}` },
-    body: JSON.stringify({ nickname, species: "bird", color: "dahong" }),
-  });
-  const b = (await res.json()) as any;
-  return { id: b.user.id as string, key: b.deviceKey as string };
-}
 const write = (key: string, recipientNick = "철수", content = "약속에 늦었다", condition = "밥 사기") =>
   call("POST", "/api/grudges", key, { recipientNick, content, condition });
 const create = async (key: string, nick?: string) => ((await (await write(key, nick)).json()) as any).grudge.id as string;

@@ -1,0 +1,11 @@
+CREATE TABLE users(id TEXT PRIMARY KEY, nickname TEXT NOT NULL, species TEXT NOT NULL, color TEXT NOT NULL, recovery_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
+CREATE TABLE device_keys(key_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id));
+CREATE TABLE grudges(id TEXT PRIMARY KEY, author_id TEXT NOT NULL, recipient_nick TEXT NOT NULL, recipient_id TEXT, content TEXT NOT NULL, condition TEXT NOT NULL, state TEXT NOT NULL, burn_public INTEGER, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, burned_at INTEGER);
+CREATE INDEX grudges_author ON grudges(author_id, state);
+CREATE INDEX grudges_recipient ON grudges(recipient_id, state);
+CREATE INDEX grudges_burned ON grudges(burned_at);
+CREATE TABLE thanks(id TEXT PRIMARY KEY, author_id TEXT NOT NULL, recipient_nick TEXT NOT NULL, recipient_id TEXT, content TEXT NOT NULL, is_public INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, locked_at INTEGER);
+CREATE INDEX thanks_wall ON thanks(state, locked_at);
+CREATE TABLE blocks(blocker_id TEXT NOT NULL, blocked_id TEXT NOT NULL, PRIMARY KEY(blocker_id, blocked_id));
+CREATE TABLE reports(target_type TEXT NOT NULL, target_id TEXT NOT NULL, reporter_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(target_type, target_id, reporter_id));
+CREATE TABLE ip_daily(ip TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(ip, day));

@@ -188,6 +188,7 @@ class CampfireScene extends Phaser.Scene {
       else c.move(Math.round(this.self.x), Math.round(this.self.y)); // reconnect: stay where we were
     }
     for (const p of c.peers.values()) this.addAvatar(p);
+    this.setFire(c.fire, false); // resync after reconnect / room change
   }
 
   private addAvatar(p: Peer): void {

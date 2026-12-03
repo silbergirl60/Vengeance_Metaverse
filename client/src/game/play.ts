@@ -39,6 +39,7 @@ export const playPage: Page = {
 
     let alive = true;
     let view: CampfireView | null = null;
+    let pendingFly = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const client = new CampfireClient({ api });
 
@@ -91,7 +92,8 @@ export const playPage: Page = {
         burnState = "done";
         burnBtn.hidden = true;
         dropBurnParams();
-        view?.flyPaper();
+        if (view) view.flyPaper();
+        else pendingFly = true; // Phaser still loading: fly once the game exists
       } catch (e) {
         if (!alive) return;
         const s = e instanceof ApiError ? e.status : 0;
@@ -128,7 +130,12 @@ export const playPage: Page = {
     // Phaser lives in its own lazy chunk; the DOM above is usable while it loads.
     import("./campfire-scene").then(
       (m) => {
-        if (alive) view = m.createCampfireGame(stage, client);
+        if (!alive) return;
+        view = m.createCampfireGame(stage, client);
+        if (pendingFly) {
+          pendingFly = false;
+          view.flyPaper(); // the scene queues it until it has loaded and knows my position
+        }
       },
       () => {
         if (alive) msg.textContent = "잠시 뒤 다시 해 주세요";

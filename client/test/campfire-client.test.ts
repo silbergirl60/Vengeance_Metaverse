@@ -170,9 +170,26 @@ describe("CampfireClient", () => {
     sockets[0]!.open();
     sockets[0]!.msg({ t: "full" });
     sockets[0]!.serverClose(4001);
-    await flush();
+    await vi.advanceTimersByTimeAsync(500);
     expect(joinCampfire).toHaveBeenCalledTimes(2);
     expect(joinCampfire).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("repeated full responses back off (no tight rejoin loop)", async () => {
+    const { client, sockets, joinCampfire } = setup();
+    client.connect();
+    await flush();
+    for (const [i, w] of [500, 1000, 2000, 4000, 8000, 8000].entries()) {
+      const ws = sockets[i]!;
+      ws.open();
+      ws.msg({ t: "full" });
+      ws.serverClose(4001);
+      await vi.advanceTimersByTimeAsync(w - 1);
+      expect(joinCampfire).toHaveBeenCalledTimes(i + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(joinCampfire).toHaveBeenCalledTimes(i + 2);
+      expect(joinCampfire).toHaveBeenLastCalledWith(undefined);
+    }
   });
 
   it("full in a g-room → status full, no rejoin", async () => {
@@ -272,5 +289,18 @@ describe("burn toast copy", () => {
       "🔥 참새님이 '라면 국물' 원한을 태웠습니다 (사과로 해결)",
     );
     expect(formatBurnToast({ text: null, cond: null, nick: null })).toBe("🔥 누군가 사소한 원한 하나를 태웠습니다");
+  });
+  it("picks 로/으로 after the condition's last syllable", async () => {
+    const { formatBurnToast } = await import("@shared/copy");
+    const t = (cond: string) => formatBurnToast({ text: "x", cond, nick: "n" }).match(/\((.*) 해결\)$/)![1];
+    expect(t("떡볶이 한 번")).toBe("떡볶이 한 번으로"); // 받침
+    expect(t("사과 편지 이")).toBe("사과 편지 이로"); // no 받침
+    expect(t("한 달")).toBe("한 달로"); // ㄹ
+    expect(t("치킨 3")).toBe("치킨 3으로"); // 삼
+    expect(t("치킨 2")).toBe("치킨 2로"); // 이
+    expect(t("커피 10")).toBe("커피 10으로"); // 영
+    expect(t("커피 6")).toBe("커피 6으로"); // 육
+    expect(t("coffee")).toBe("coffee로"); // fallback
+    expect(t("사과!")).toBe("사과!로"); // non-Hangul ending → 로
   });
 });

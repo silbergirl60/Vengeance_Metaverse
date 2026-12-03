@@ -245,9 +245,8 @@ export class CampfireClient {
     if (code === CLOSE_REPLACED) return this.halt("replaced");
     if (code === CLOSE_FULL || this.sawFull) {
       if (this.room === undefined || isPublicRoom(this.room)) {
-        this.room = undefined; // the lobby picks another public room
-        void this.open();
-        return;
+        this.room = undefined; // the lobby picks another public room — backed off, lobby counts can be stale
+        return this.retry();
       }
       return this.halt("full");
     }

@@ -2,7 +2,7 @@ import type { GrudgeState, GrudgeView, ThanksState, ThanksView } from "@shared/t
 import { api, ApiError, type Ledger } from "../api";
 import { h } from "./dom";
 import { errorMessage } from "./errors";
-import { navigate } from "./router";
+import { navigate, startWithNext } from "./router";
 import type { Page } from "./router";
 import { shareLink } from "./share";
 import { grudgeForm } from "./write-grudge";
@@ -162,7 +162,7 @@ export const ledgerPage: Page = {
       api.ledger().then(
         (l) => ((data = l), (failed = false), draw()),
         (e) => {
-          if (e instanceof ApiError && e.status === 401) return navigate("/start");
+          if (e instanceof ApiError && e.status === 401) return navigate(startWithNext(location.pathname + location.search));
           failed = true;
           draw();
         },

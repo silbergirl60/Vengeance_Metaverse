@@ -1,5 +1,5 @@
 import { ApiError } from "../api";
-import { navigate } from "./router";
+import { navigate, startWithNext } from "./router";
 
 const MESSAGES: Record<string, string> = {
   daily_limit: "오늘은 원한을 그만 적어요 (하루 20개)",
@@ -13,7 +13,7 @@ const MESSAGES: Record<string, string> = {
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 401) {
-      navigate("/start");
+      navigate(startWithNext(location.pathname + location.search));
       return "";
     }
     const m = MESSAGES[e.reason];

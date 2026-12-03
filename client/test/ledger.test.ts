@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GrudgeState, GrudgeView } from "../../src/shared/types";
 
 const navigate = vi.fn();
-vi.mock("../src/ui/router", () => ({ navigate: (...a: unknown[]) => navigate(...a) }));
+vi.mock("../src/ui/router", async (orig) => ({
+  ...(await orig<typeof import("../src/ui/router")>()),
+  navigate: (...a: unknown[]) => navigate(...a),
+}));
 const ledger = vi.fn();
 const createGrudge = vi.fn();
 vi.mock("../src/api", async (orig) => {
@@ -75,6 +78,11 @@ describe("burn modal", () => {
 });
 
 describe("errors", () => {
+  it("401 sends the user to /start with the current page as next", () => {
+    history.replaceState(null, "", "/play?room=g-1");
+    expect(errorMessage(new ApiError(401, "unauthorized"))).toBe("");
+    expect(navigate).toHaveBeenCalledWith(`/start?next=${encodeURIComponent("/play?room=g-1")}`);
+  });
   it("maps reason daily_limit to Korean message", () => {
     expect(errorMessage(new ApiError(429, "daily_limit"))).toBe("오늘은 원한을 그만 적어요 (하루 20개)");
     expect(errorMessage(new ApiError(429, "per_recipient_limit"))).toBe("같은 친구에게 풀리지 않은 원한이 5개예요");

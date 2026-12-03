@@ -3,7 +3,7 @@ import { api, ApiError } from "../api";
 import { drawSpeciesPreview } from "../game/sprite-preview";
 import { identity } from "../identity";
 import { h } from "./dom";
-import type { Page } from "./router";
+import { safeNext, type Page } from "./router";
 
 export const COLORS: ReadonlyArray<readonly [HanbokColor, string, string]> = [
   ["dahong", "다홍", "#D94A3D"],
@@ -16,6 +16,9 @@ const SPECIES: ReadonlyArray<readonly [Species, string, string]> = [
   ["bird", "새", "🐦"],
   ["mouse", "쥐", "🐭"],
 ];
+
+export const NICK_HINT = "별명은 12자까지";
+export const NICK_TOO_LONG = "별명은 12자까지예요";
 
 const errText = (e: unknown, fallback: string): string =>
   e instanceof ApiError && e.status === 0 ? "연결이 끊겼어요" : e instanceof ApiError && e.status === 429 ? "오늘은 더 만들 수 없어요" : fallback;
@@ -67,7 +70,8 @@ function recoverForm(back: () => void, done: () => void): HTMLElement {
 export function onboardingPage(go: (p: string) => void): Page {
   return {
     mount(el) {
-      const finish = () => go("/ledger");
+      // Back to where a redirect sent us from (/start?next=…), else the ledger.
+      const finish = () => go(safeNext(new URLSearchParams(location.search).get("next")) ?? "/ledger");
       const showCreate = () => {
         const err = h("p", { class: "er", role: "alert" });
         const nick = h("input", { type: "text", name: "n", maxlength: "24", required: true });
@@ -83,11 +87,13 @@ export function onboardingPage(go: (p: string) => void): Page {
             identity.set(r.deviceKey);
             el.replaceChildren(recoveryScreen(r.recoveryCode, finish));
           } catch (x) {
-            err.textContent = errText(x, "별명을 다시 확인해 주세요");
+            err.textContent =
+              x instanceof ApiError && x.status === 400 && x.reason === "too_long" ? NICK_TOO_LONG : errText(x, "별명을 다시 확인해 주세요");
           }
         } },
           h("p", {}, "먼저 이름표부터 달아 주세요"),
           h("label", {}, "별명 ", nick),
+          h("p", { class: "sub hint" }, NICK_HINT),
           pv,
           radios("s", SPECIES, (v) => { sp = v; paint(); }, "sp"),
           h("p", {}, "한복 색"),

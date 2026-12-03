@@ -49,7 +49,7 @@ grudgePage.get("/g/:id", async (c) => {
   let buttons = "";
   if ((role === "recipient" || role === "anon") && (g.state === "written" || g.state === "delivered")) {
     buttons =
-      act("accept", `${h(g.condition)}(수락)`, `/api/grudges/${eid}/accept`, "pri") +
+      act("accept", `「${h(g.condition)}」 해 줄게 (수락)`, `/api/grudges/${eid}/accept`, "pri") +
       act("decline", "억울함", `/api/grudges/${eid}/decline`) +
       act("block", "차단", "/api/blocks", "sub", { grudgeId: id }) +
       act("report", "신고", "/api/reports", "sub", { type: "grudge", id });

@@ -63,7 +63,7 @@ it("anonymous gets recipient buttons for written but no transition; cookie recip
   await page(`/g/${id}`, a.key);
   expect(await state(id)).toBe("written");
   const rec = await (await page(`/g/${id}`, r.key)).text();
-  expect(rec).toContain("커피 사 줄게(수락)");
+  expect(rec).toContain("「커피 사 줄게」 해 줄게 (수락)");
   expect(rec).toContain("억울함");
   expect(rec).toContain("차단");
   expect(rec).toContain("신고");

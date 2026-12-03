@@ -10,7 +10,7 @@ button{min-height:44px;margin:8px 8px 0 0;padding:8px 14px;border:1px solid #3b2
 label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;border:1px solid #cdbb98;border-radius:4px}
 .choices{display:flex;flex-wrap:wrap;gap:4px 12px}.choice{display:inline-flex;align-items:center;gap:4px;min-height:44px}
 .sw{display:inline-block;width:16px;height:16px;border-radius:50%}
-.preview{width:72px;height:72px;margin:8px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid #3b2f24}
+.preview{display:block;width:96px;height:96px;margin:8px 0;image-rendering:pixelated;background:#e8dcc2;border:2px solid #3b2f24;border-radius:4px}
 .code{display:block;font-size:20px;padding:8px;margin:8px 0;background:#f3ead7;word-break:break-all}
 .warn{padding:10px;border:2px solid #a8402f;background:#fbe3dd;color:#7a1f12;font-weight:700}.er{color:#a8402f;min-height:1.6em;margin:4px 0}
 .txt{word-break:break-word}

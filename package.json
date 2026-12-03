@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "dev:client": "vite --config client/vite.config.ts",
     "build:client": "rm -rf client/dist/assets && vite build --config client/vite.config.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p client"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p client && tsc --noEmit -p scripts",
+    "sprites": "tsx scripts/gen-sprites.ts"
   },
   "dependencies": {
     "hono": "^4.13.23"
@@ -15,7 +16,10 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.2",
     "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/pngjs": "^6.0.5",
     "jsdom": "^31.0.1",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",

@@ -1,5 +1,6 @@
 import type { HanbokColor, Species } from "@shared/types";
 import { api, ApiError } from "../api";
+import { drawSpeciesPreview } from "../game/sprite-preview";
 import { identity } from "../identity";
 import { h } from "./dom";
 import type { Page } from "./router";
@@ -70,12 +71,9 @@ export function onboardingPage(go: (p: string) => void): Page {
       const showCreate = () => {
         const err = h("p", { class: "er", role: "alert" });
         const nick = h("input", { type: "text", name: "n", maxlength: "24", required: true });
-        const pv = h("div", { class: "preview", "aria-hidden": "true" });
+        const pv = h("canvas", { class: "preview", width: "32", height: "32", "aria-hidden": "true" });
         let sp: string = "bird", co: string = "dahong";
-        const paint = () => {
-          pv.textContent = SPECIES.find((s) => s[0] === sp)![2];
-          pv.style.background = COLORS.find((c) => c[0] === co)![2];
-        };
+        const paint = () => void drawSpeciesPreview(pv, sp as Species, co as HanbokColor);
         paint();
         const form = h("form", { class: "panel", onsubmit: async (e) => {
           e.preventDefault();

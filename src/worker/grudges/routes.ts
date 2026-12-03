@@ -4,7 +4,9 @@ import type { GrudgeView, ThanksView } from "../../shared/types";
 import { newId } from "../identity/keys";
 import { optionalUser, requireUser, type AppEnv } from "../identity/middleware";
 import { dailyWriteCount, isBlocked } from "../moderation/limits";
-import { validateNickname, validateText } from "../moderation/text";
+import { containsBanned, validateNickname, validateText } from "../moderation/text";
+import { isPublicRoom, type BurnNotice } from "../../shared/protocol";
+import type { CampfireRoom } from "../campfire/room";
 import { AUTHOR_COLS, toGrudgeView, toThanksView, type GrudgeRow, type ThanksRow } from "../thanks/view";
 import { applyTransition, getGrudge, getGrudgeRow, HttpError, unresolvedToRecipient } from "./repo";
 import { roleOf, type GrudgeAction } from "./state";
@@ -86,6 +88,32 @@ for (const action of ["accept", "decline", "resolve"] as const satisfies readonl
     return c.json({ grudge: toGrudgeView(row) });
   });
 }
+
+grudges.post("/api/grudges/:id/burn", requireUser, async (c) => {
+  const id = c.req.param("id");
+  const body = (await c.req.json().catch(() => null)) as { public?: unknown; room?: unknown } | null;
+  if (!body || typeof body.public !== "boolean" || typeof body.room !== "string") throw new HttpError(400, "invalid");
+  const room = body.room;
+  if (!isPublicRoom(room) && room !== `g-${id}`) throw new HttpError(400, "invalid_room");
+  await assertNotBlocked(c.env.DB, id, c.get("user").id);
+  // Atomic: state guard + burn_public + burned_at in one conditional UPDATE → only one caller gets here.
+  await applyTransition(c.env.DB, id, "burn", c.get("user").id, { burnPublic: body.public });
+  const row = await getGrudgeRow(c.env.DB, id);
+  if (!row) throw new HttpError(404, "not_found");
+
+  let notice: BurnNotice | null = null;
+  if (body.public && ![row.content, row.condition, row.authorNick].some(containsBanned)) {
+    notice = { text: row.content, cond: row.condition, nick: row.authorNick };
+  }
+  // Fire-and-forget: a DO failure must never change this response.
+  const stub = c.env.ROOM.get(c.env.ROOM.idFromName(room)) as unknown as DurableObjectStub<CampfireRoom>;
+  c.executionCtx.waitUntil(
+    Promise.resolve()
+      .then(() => stub.announceBurn(notice))
+      .catch((e) => console.warn("announceBurn failed", room, e)),
+  );
+  return c.json({ grudge: toGrudgeView(row) });
+});
 
 grudges.delete("/api/grudges/:id", requireUser, async (c) => {
   const id = c.req.param("id");

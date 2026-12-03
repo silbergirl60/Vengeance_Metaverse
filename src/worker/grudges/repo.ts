@@ -37,7 +37,13 @@ export async function unresolvedToRecipient(db: D1Database, authorId: string, ni
  * Throws HttpError (404 missing, 403 role, 409 bad state / lost race).
  * For "delete" the row is removed and the pre-delete grudge is returned.
  */
-export async function applyTransition(db: D1Database, id: string, action: GrudgeAction, userId: string): Promise<Grudge> {
+export async function applyTransition(
+  db: D1Database,
+  id: string,
+  action: GrudgeAction,
+  userId: string,
+  opts: { burnPublic?: boolean } = {},
+): Promise<Grudge> {
   const g = await getGrudge(db, id);
   if (!g) throw new HttpError(404, "not_found");
   const role = roleOf(g, userId);
@@ -61,6 +67,8 @@ export async function applyTransition(db: D1Database, id: string, action: Grudge
 
   const now = Date.now();
   const burnedAt = t.next === "burned" ? now : g.burned_at;
+  const burnPublic: 0 | 1 | null = t.next === "burned" ? (opts.burnPublic ? 1 : 0) : g.burn_public;
+  // Single conditional UPDATE (state guard) so concurrent transitions yield exactly one winner.
   const stmt = t.bindRecipient
     ? db
         .prepare(
@@ -68,9 +76,9 @@ export async function applyTransition(db: D1Database, id: string, action: Grudge
         )
         .bind(t.next, userId, now, burnedAt, id, g.state, userId)
     : db
-        .prepare("UPDATE grudges SET state = ?, updated_at = ?, burned_at = ? WHERE id = ? AND state = ?")
-        .bind(t.next, now, burnedAt, id, g.state);
+        .prepare("UPDATE grudges SET state = ?, updated_at = ?, burned_at = ?, burn_public = ? WHERE id = ? AND state = ?")
+        .bind(t.next, now, burnedAt, burnPublic, id, g.state);
   changes = (await stmt.run()).meta.changes;
   if (changes === 0) throw new HttpError(409, "conflict");
-  return { ...g, state: t.next, recipient_id: t.bindRecipient ? userId : g.recipient_id, updated_at: now, burned_at: burnedAt };
+  return { ...g, state: t.next, recipient_id: t.bindRecipient ? userId : g.recipient_id, updated_at: now, burned_at: burnedAt, burn_public: burnPublic };
 }

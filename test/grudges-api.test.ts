@@ -166,3 +166,42 @@ it("ledger excludes burned and includes thanks views", async () => {
   const lr = (await (await call("GET", "/api/ledger", r.key)).json()) as any;
   expect(lr.thanksReceived.map((t: any) => t.id)).toEqual(["t1"]);
 });
+
+it("repeat GETs by recipient do not rewrite updated_at", async () => {
+  const a = await user("작성자");
+  const r = await user("받는이");
+  const id = await create(a.key);
+  await call("GET", `/api/grudges/${id}`, r.key);
+  const t1 = (await env.DB.prepare("SELECT updated_at FROM grudges WHERE id=?").bind(id).first<any>()).updated_at;
+  await new Promise((res) => setTimeout(res, 5));
+  await call("GET", `/api/grudges/${id}`, r.key);
+  await call("GET", `/api/grudges/${id}`, r.key);
+  const t2 = (await env.DB.prepare("SELECT updated_at FROM grudges WHERE id=?").bind(id).first<any>()).updated_at;
+  expect(t2).toBe(t1);
+});
+
+it("mutation routes 404 when actor blocked the author", async () => {
+  const a = await user("작성자");
+  const r = await user("받는이");
+  const id = await create(a.key);
+  await env.DB.prepare("INSERT INTO blocks(blocker_id, blocked_id) VALUES(?,?)").bind(r.id, a.id).run();
+  for (const p of ["accept", "decline", "resolve"]) expect((await call("POST", `/api/grudges/${id}/${p}`, r.key)).status).toBe(404);
+  expect((await call("DELETE", `/api/grudges/${id}`, r.key)).status).toBe(404);
+});
+
+it("ledger.owed includes resolved; written/owed exclude hidden", async () => {
+  const a = await user("작성자");
+  const r = await user("받는이");
+  const id = await create(a.key);
+  const id2 = await create(a.key, "다른이");
+  await call("POST", `/api/grudges/${id}/accept`, r.key);
+  await call("POST", `/api/grudges/${id}/resolve`, a.key);
+  await call("POST", `/api/grudges/${id2}/accept`, r.key);
+  let lr = (await (await call("GET", "/api/ledger", r.key)).json()) as any;
+  expect(lr.owed.map((g: any) => g.state).sort()).toEqual(["promised", "resolved"]);
+  await env.DB.prepare("UPDATE grudges SET hidden=1 WHERE id=?").bind(id).run();
+  lr = (await (await call("GET", "/api/ledger", r.key)).json()) as any;
+  expect(lr.owed.map((g: any) => g.id)).toEqual([id2]);
+  const la = (await (await call("GET", "/api/ledger", a.key)).json()) as any;
+  expect(la.written.map((g: any) => g.id)).toEqual([id2]);
+});

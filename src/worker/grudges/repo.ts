@@ -45,6 +45,9 @@ export async function applyTransition(db: D1Database, id: string, action: Grudge
   const t = transition(g, action, role);
   if (!t.ok) throw new HttpError(t.status, t.status === 403 ? "forbidden" : "conflict");
 
+  // No-op transition (e.g. repeat "open"): nothing to write.
+  if (t.next === g.state && !t.bindRecipient && action !== "delete") return g;
+
   let changes: number;
   if (action === "delete") {
     const r = await db

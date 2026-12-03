@@ -6,7 +6,7 @@ import { optionalUser, requireUser, type AppEnv } from "../identity/middleware";
 import { dailyWriteCount, isBlocked } from "../moderation/limits";
 import { validateNickname, validateText } from "../moderation/text";
 import { AUTHOR_COLS, toGrudgeView, toThanksView, type GrudgeRow, type ThanksRow } from "../thanks/view";
-import { applyTransition, getGrudgeRow, HttpError, unresolvedToRecipient } from "./repo";
+import { applyTransition, getGrudge, getGrudgeRow, HttpError, unresolvedToRecipient } from "./repo";
 import { roleOf, type GrudgeAction } from "./state";
 
 export const grudges = new Hono<AppEnv>();
@@ -15,6 +15,12 @@ grudges.onError((err, c) => {
   if (err instanceof HttpError) return c.json({ error: err.reason, reason: err.reason }, err.status);
   throw err;
 });
+
+/** 404 when the acting user has blocked the grudge's author (same as GET). */
+async function assertNotBlocked(db: D1Database, id: string, userId: string): Promise<void> {
+  const g = await getGrudge(db, id);
+  if (g && (await isBlocked(db, userId, g.author_id))) throw new HttpError(404, "not_found");
+}
 
 grudges.post("/api/grudges", requireUser, async (c) => {
   const user = c.get("user");
@@ -57,7 +63,7 @@ grudges.get("/api/grudges/:id", optionalUser, async (c) => {
     return c.json({ error: "not_found", reason: "not_found" }, 404);
   }
   const role = roleOf(row, user?.id ?? null);
-  if (role === "recipient" && user) {
+  if (role === "recipient" && user && row.state === "written") {
     try {
       const next = await applyTransition(c.env.DB, id, "open", user.id);
       row = { ...row, state: next.state, updated_at: next.updated_at };
@@ -72,14 +78,19 @@ grudges.get("/api/grudges/:id", optionalUser, async (c) => {
 
 for (const action of ["accept", "decline", "resolve"] as const satisfies readonly GrudgeAction[]) {
   grudges.post(`/api/grudges/:id/${action}`, requireUser, async (c) => {
-    await applyTransition(c.env.DB, c.req.param("id"), action, c.get("user").id);
-    const row = (await getGrudgeRow(c.env.DB, c.req.param("id")))!;
+    const id = c.req.param("id");
+    await assertNotBlocked(c.env.DB, id, c.get("user").id);
+    await applyTransition(c.env.DB, id, action, c.get("user").id);
+    const row = await getGrudgeRow(c.env.DB, id);
+    if (!row) throw new HttpError(404, "not_found");
     return c.json({ grudge: toGrudgeView(row) });
   });
 }
 
 grudges.delete("/api/grudges/:id", requireUser, async (c) => {
-  await applyTransition(c.env.DB, c.req.param("id"), "delete", c.get("user").id);
+  const id = c.req.param("id");
+  await assertNotBlocked(c.env.DB, id, c.get("user").id);
+  await applyTransition(c.env.DB, id, "delete", c.get("user").id);
   return c.body(null, 204);
 });
 
@@ -89,8 +100,8 @@ grudges.get("/api/ledger", requireUser, async (c) => {
   const gSel = `SELECT g.*, ${AUTHOR_COLS} FROM grudges g JOIN users u ON u.id = g.author_id`;
   const tSel = `SELECT t.*, ${AUTHOR_COLS} FROM thanks t JOIN users u ON u.id = t.author_id`;
   const [written, owed, sent, received] = await db.batch([
-    db.prepare(`${gSel} WHERE g.author_id = ? AND g.state != 'burned' ORDER BY g.created_at DESC`).bind(uid),
-    db.prepare(`${gSel} WHERE g.recipient_id = ? AND g.state = 'promised' ORDER BY g.updated_at DESC`).bind(uid),
+    db.prepare(`${gSel} WHERE g.author_id = ? AND g.state != 'burned' AND g.hidden = 0 ORDER BY g.created_at DESC`).bind(uid),
+    db.prepare(`${gSel} WHERE g.recipient_id = ? AND g.state IN ('promised','resolved') AND g.hidden = 0 ORDER BY g.updated_at DESC`).bind(uid),
     db.prepare(`${tSel} WHERE t.author_id = ? ORDER BY t.created_at DESC`).bind(uid),
     db.prepare(`${tSel} WHERE t.recipient_id = ? AND t.hidden = 0 ORDER BY t.created_at DESC`).bind(uid),
   ]);

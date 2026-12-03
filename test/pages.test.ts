@@ -1,7 +1,7 @@
 import { SELF, env } from "cloudflare:test";
-import { it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { call, user } from "./helpers";
-import { getVisitorTotal } from "../src/worker/counter/routes";
+import { counterHooks, getVisitorTotal } from "../src/worker/counter/routes";
 import { formatVisitors } from "../src/shared/copy";
 
 const page = (path: string, key?: string) =>
@@ -135,4 +135,43 @@ it("thanks page: OG, buttons, locked state", async () => {
   expect(locked).not.toContain("자물쇠 잠그기");
   await env.DB.prepare("UPDATE thanks SET hidden=1 WHERE id=?").bind(id).run();
   expect((await page(`/t/${id}`)).status).toBe(404);
+});
+
+describe("visitor counter is slow or down", () => {
+  const real = counterHooks.load;
+  afterEach(() => {
+    counterHooks.load = real;
+  });
+
+  it("slow counter: link pages stay 200 and fast, with the last cached total", async () => {
+    const a = await user("토끼");
+    const g = await mkGrudge(a.key);
+    const t = ((await (await call("POST", "/api/thanks", a.key, { recipientNick: "영희", content: "고마워", public: false })).json()) as any).thanks.id;
+    counterHooks.last = 4242;
+    counterHooks.load = () => new Promise<number>(() => {}); // never settles
+    for (const path of [`/g/${g}`, `/t/${t}`]) {
+      const t0 = Date.now();
+      const res = await page(path);
+      expect(res.status).toBe(200);
+      expect(Date.now() - t0).toBeLessThan(1000);
+      expect(await res.text()).toContain(formatVisitors(4242));
+    }
+    const api = await SELF.fetch("https://example.com/api/visitors");
+    expect(await api.json()).toEqual({ total: 4242 });
+  });
+
+  it("failing counter with nothing cached: neutral bar text; /api/visitors 503", async () => {
+    const a = await user("토끼");
+    const g = await mkGrudge(a.key);
+    counterHooks.last = null;
+    counterHooks.load = async () => {
+      throw new Error("down");
+    };
+    const res = await page(`/g/${g}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<div class="bar">사소한 원한의 서</div>');
+    const api = await SELF.fetch("https://example.com/api/visitors");
+    expect(api.status).toBe(503);
+    expect(await api.json()).toEqual({ error: "unavailable", reason: "unavailable" });
+  });
 });

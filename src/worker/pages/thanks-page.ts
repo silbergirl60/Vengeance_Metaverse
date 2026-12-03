@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { getVisitorTotal } from "../counter/routes";
+import { visitorTotalSafe } from "../counter/routes";
 import type { Env } from "../env";
 import { userFromCookie } from "../identity/middleware";
 import { isBlocked } from "../moderation/limits";
@@ -11,7 +11,7 @@ export const thanksPage = new Hono<{ Bindings: Env }>();
 thanksPage.get("/t/:id", async (c) => {
   const id = c.req.param("id");
   const viewer = await userFromCookie(c);
-  const visitors = await getVisitorTotal(c.env, c.executionCtx);
+  const visitors = await visitorTotalSafe(c.env, c.executionCtx);
   const t = await getThanksRow(c.env.DB, id);
   if (!t || t.hidden === 1 || (viewer && (await isBlocked(c.env.DB, viewer.id, t.author_id)))) {
     return c.body(layout({ title: NOT_FOUND_TITLE, ogTitle: NOT_FOUND_TITLE, body: notFoundBody, visitors }), 404, HTML_HEADERS);

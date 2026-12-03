@@ -32,7 +32,8 @@ export interface LayoutOpts {
   ogTitle: string;
   ogDescription?: string;
   body: string;
-  visitors: number;
+  /** null when the counter is unavailable → neutral bar text. */
+  visitors: number | null;
   /** Include onboarding form + inline client (interactive pages). */
   interactive?: { viewer: "anon" | "user" };
 }
@@ -62,7 +63,7 @@ export function layout(o: LayoutOpts): string {
 <meta property="og:type" content="website"><meta property="og:site_name" content="사소한 원한의 서">
 <meta property="og:title" content="${escapeHtml(o.ogTitle)}">${desc}
 <style>${CSS}</style></head>
-<body data-viewer="${o.interactive?.viewer ?? "none"}"><div class="bar">${escapeHtml(formatVisitors(o.visitors))}</div>
+<body data-viewer="${o.interactive?.viewer ?? "none"}"><div class="bar">${escapeHtml(o.visitors === null ? "사소한 원한의 서" : formatVisitors(o.visitors))}</div>
 <main>${o.body}<p><a class="btn sub" href="/">사소한 원한의 서 열어 보기</a></p>${inter}</main></body></html>`;
 }
 

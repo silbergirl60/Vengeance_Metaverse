@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { GrudgeState } from "../../shared/types";
-import { getVisitorTotal } from "../counter/routes";
+import { visitorTotalSafe } from "../counter/routes";
 import type { Env } from "../env";
 import { applyTransition, getGrudgeRow, HttpError } from "../grudges/repo";
 import { roleOf } from "../grudges/state";
@@ -22,7 +22,7 @@ export const grudgePage = new Hono<{ Bindings: Env }>();
 grudgePage.get("/g/:id", async (c) => {
   const id = c.req.param("id");
   const viewer = await userFromCookie(c);
-  const visitors = await getVisitorTotal(c.env, c.executionCtx);
+  const visitors = await visitorTotalSafe(c.env, c.executionCtx);
   const notFound = () =>
     c.body(layout({ title: NOT_FOUND_TITLE, ogTitle: NOT_FOUND_TITLE, body: notFoundBody, visitors }), 404, HTML_HEADERS);
 

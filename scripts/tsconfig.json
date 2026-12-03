@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "paths": { "@shared/*": ["../src/shared/*"] }
   },
-  "include": ["."]
+  "include": [".", "../e2e", "../playwright.config.ts"]
 }

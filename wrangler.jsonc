@@ -22,5 +22,20 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["CampfireRoom", "Lobby", "VisitorCounter"] }
   ],
-  "triggers": { "crons": ["0 18 * * *"] }
+  "triggers": { "crons": ["0 18 * * *"] },
+  // Staging (load tests): `wrangler deploy --env staging`. Bindings are not inherited, so they repeat here.
+  "env": {
+    "staging": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sasohan-staging", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOM", "class_name": "CampfireRoom" },
+          { "name": "LOBBY", "class_name": "Lobby" },
+          { "name": "COUNTER", "class_name": "VisitorCounter" }
+        ]
+      }
+    }
+  }
 }

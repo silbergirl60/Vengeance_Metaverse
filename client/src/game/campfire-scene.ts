@@ -39,6 +39,9 @@ class CampfireScene extends Phaser.Scene {
   private unsub: Array<() => void> = [];
   private ready = false;
   private queuedFly = false;
+  /** `/play?fps=1`: FPS overlay for the manual low-end phone check (README). */
+  private fpsText: Phaser.GameObjects.Text | null = null;
+  private fpsAt = 0;
 
   constructor(private readonly client: CampfireClient) {
     super("campfire");
@@ -91,12 +94,19 @@ class CampfireScene extends Phaser.Scene {
     );
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.unsub.splice(0).forEach((u) => u()));
     if (c.you) this.rebuild(); // init arrived before the scene finished loading
+    if (new URLSearchParams(location.search).get("fps") === "1") {
+      this.fpsText = this.add.text(4, 4, "", { fontFamily: "monospace", fontSize: "12px", color: "#9f9", backgroundColor: "#000a" }).setDepth(1e6);
+    }
     this.ready = true;
     if (this.queuedFly) this.flyPaper();
   }
 
   update(_time: number, deltaMs: number): void {
     const now = performance.now();
+    if (this.fpsText && now - this.fpsAt > 500) {
+      this.fpsAt = now;
+      this.fpsText.setText(`${this.game.loop.actualFps.toFixed(0)} fps · ${this.avatars.size}명`);
+    }
     const dt = Math.min(deltaMs, 100) / 1000;
     this.stepSelf(dt, now);
     const renderT = now - INTERP_DELAY_MS;

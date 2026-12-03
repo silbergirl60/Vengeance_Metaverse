@@ -91,3 +91,13 @@ it("burn into a room nobody has joined (p-9999) still returns 200", async () => 
   const { a, id } = await grudge("resolved");
   expect((await burn(a.key, id, { public: false, room: "p-9999" })).status).toBe(200);
 });
+
+it("hidden resolved grudge: burn → 404 and nothing is announced", async () => {
+  const { a, id } = await grudge("resolved", "숨겨진 원한");
+  const l = await listen("p-206");
+  await env.DB.prepare("UPDATE grudges SET hidden=1 WHERE id=?").bind(id).run();
+  expect((await burn(a.key, id, { public: true, room: "p-206" })).status).toBe(404);
+  await new Promise((r) => setTimeout(r, 100));
+  expect(l.burned()).toEqual([]);
+  expect((await row(id)).state).toBe("resolved");
+});

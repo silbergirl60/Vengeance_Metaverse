@@ -34,7 +34,7 @@ export async function unresolvedToRecipient(db: D1Database, authorId: string, ni
 
 /**
  * Validates the transition for `userId` and applies it with a conditional write.
- * Throws HttpError (404 missing, 403 role, 409 bad state / lost race).
+ * Throws HttpError (404 missing or hidden, 403 role, 409 bad state / lost race).
  * For "delete" the row is removed and the pre-delete grudge is returned.
  */
 export async function applyTransition(
@@ -45,7 +45,7 @@ export async function applyTransition(
   opts: { burnPublic?: boolean } = {},
 ): Promise<Grudge> {
   const g = await getGrudge(db, id);
-  if (!g) throw new HttpError(404, "not_found");
+  if (!g || g.hidden === 1) throw new HttpError(404, "not_found");
   const role = roleOf(g, userId);
   if (role === "anon") throw new HttpError(403, "forbidden");
   const t = transition(g, action, role);

@@ -60,7 +60,7 @@ grudges.get("/api/grudges/:id", optionalUser, async (c) => {
   const id = c.req.param("id");
   const user = c.get("user") ?? null;
   let row = await getGrudgeRow(c.env.DB, id);
-  if (!row || row.hidden === 1) return c.json({ error: "not_found", reason: "not_found" }, 404);
+  if (!row || row.hidden === 1 || row.state === "burned") return c.json({ error: "not_found", reason: "not_found" }, 404);
   if (user && (await isBlocked(c.env.DB, user.id, row.author_id))) {
     return c.json({ error: "not_found", reason: "not_found" }, 404);
   }
@@ -102,7 +102,8 @@ grudges.post("/api/grudges/:id/burn", requireUser, async (c) => {
   if (!row) throw new HttpError(404, "not_found");
 
   let notice: BurnNotice | null = null;
-  if (body.public && ![row.content, row.condition, row.authorNick].some(containsBanned)) {
+  // Hidden (e.g. reported while the burn was in flight) → announce the burn without its content.
+  if (body.public && row.hidden !== 1 && ![row.content, row.condition, row.authorNick].some(containsBanned)) {
     notice = { text: row.content, cond: row.condition, nick: row.authorNick };
   }
   // Fire-and-forget: a DO failure must never change this response.
@@ -122,6 +123,9 @@ grudges.delete("/api/grudges/:id", requireUser, async (c) => {
   return c.body(null, 204);
 });
 
+/** SQL guard: the viewer (?1) has not blocked the row's author. */
+const notBlocked = (alias: string) => `NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ?1 AND b.blocked_id = ${alias}.author_id)`;
+
 grudges.get("/api/ledger", requireUser, async (c) => {
   const uid = c.get("user").id;
   const db = c.env.DB;
@@ -129,9 +133,13 @@ grudges.get("/api/ledger", requireUser, async (c) => {
   const tSel = `SELECT t.*, ${AUTHOR_COLS} FROM thanks t JOIN users u ON u.id = t.author_id`;
   const [written, owed, sent, received] = await db.batch([
     db.prepare(`${gSel} WHERE g.author_id = ? AND g.state != 'burned' AND g.hidden = 0 ORDER BY g.created_at DESC`).bind(uid),
-    db.prepare(`${gSel} WHERE g.recipient_id = ? AND g.state IN ('promised','resolved') AND g.hidden = 0 ORDER BY g.updated_at DESC`).bind(uid),
+    db
+      .prepare(
+        `${gSel} WHERE g.recipient_id = ?1 AND g.state IN ('promised','resolved') AND g.hidden = 0 AND ${notBlocked("g")} ORDER BY g.updated_at DESC`,
+      )
+      .bind(uid),
     db.prepare(`${tSel} WHERE t.author_id = ? ORDER BY t.created_at DESC`).bind(uid),
-    db.prepare(`${tSel} WHERE t.recipient_id = ? AND t.hidden = 0 ORDER BY t.created_at DESC`).bind(uid),
+    db.prepare(`${tSel} WHERE t.recipient_id = ?1 AND t.hidden = 0 AND ${notBlocked("t")} ORDER BY t.created_at DESC`).bind(uid),
   ]);
   return c.json({
     written: (written.results as GrudgeRow[]).map(toGrudgeView) satisfies GrudgeView[],

@@ -187,3 +187,39 @@ it("ledger.owed includes resolved; written/owed exclude hidden", async () => {
   const la = (await (await call("GET", "/api/ledger", a.key)).json()) as any;
   expect(la.written.map((g: any) => g.id)).toEqual([id2]);
 });
+
+it("burned grudge: GET /api/grudges/:id → 404 for everyone", async () => {
+  const a = await user("작성자");
+  const id = await create(a.key);
+  await env.DB.prepare("UPDATE grudges SET state='burned', burned_at=? WHERE id=?").bind(Date.now(), id).run();
+  expect((await call("GET", `/api/grudges/${id}`, a.key)).status).toBe(404);
+  expect((await call("GET", `/api/grudges/${id}`)).status).toBe(404);
+});
+
+it("hidden grudge: transitions → 404 (accept, resolve, delete)", async () => {
+  const a = await user("작성자");
+  const r = await user("받는이");
+  const id = await create(a.key);
+  await env.DB.prepare("UPDATE grudges SET hidden=1 WHERE id=?").bind(id).run();
+  expect((await call("POST", `/api/grudges/${id}/accept`, r.key)).status).toBe(404);
+  expect((await call("POST", `/api/grudges/${id}/decline`, r.key)).status).toBe(404);
+  expect((await call("DELETE", `/api/grudges/${id}`, a.key)).status).toBe(404);
+  const st = await env.DB.prepare("SELECT state FROM grudges WHERE id=?").bind(id).first<{ state: string }>();
+  expect(st!.state).toBe("written");
+});
+
+it("ledger owed/thanksReceived exclude items whose author the viewer blocked", async () => {
+  const a = await user("작성자");
+  const b = await user("다른이");
+  const r = await user("받는이");
+  for (const k of [a.key, b.key]) {
+    const id = await create(k);
+    expect((await call("POST", `/api/grudges/${id}/accept`, r.key)).status).toBe(200);
+    const t = ((await (await call("POST", "/api/thanks", k, { recipientNick: "철수", content: "고마워" })).json()) as any).thanks.id;
+    expect((await call("POST", `/api/thanks/${t}/lock`, r.key)).status).toBe(200);
+  }
+  await env.DB.prepare("INSERT INTO blocks(blocker_id, blocked_id) VALUES(?,?)").bind(r.id, a.id).run();
+  const l = (await (await call("GET", "/api/ledger", r.key)).json()) as any;
+  expect(l.owed.map((g: any) => g.authorNick)).toEqual(["다른이"]);
+  expect(l.thanksReceived.map((t: any) => t.authorNick)).toEqual(["다른이"]);
+});

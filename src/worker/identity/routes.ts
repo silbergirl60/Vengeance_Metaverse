@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { DAILY_NEW_USERS_PER_IP } from "../../shared/limits";
 import type { HanbokColor, PublicUser, Species } from "../../shared/types";
+import { bumpVisitors } from "../counter/routes";
 import { kstDay } from "../time";
 import { validateNickname } from "../moderation/text";
 import { hashKey, newDeviceKey, newId, newRecoveryCode, normalizeRecoveryCode } from "./keys";
@@ -40,7 +41,7 @@ identity.post("/api/users", async (c) => {
     ).bind(user.id, user.nickname, user.species, user.color, await hashKey(normalizeRecoveryCode(recoveryCode)), Date.now()),
     c.env.DB.prepare("INSERT INTO device_keys(key_hash, user_id) VALUES(?,?)").bind(await hashKey(deviceKey), user.id),
   ]);
-  // Task 8: bumpVisitors(c.env)
+  c.executionCtx.waitUntil(bumpVisitors(c.env));
   setSessionCookie(c, deviceKey);
   return c.json({ user, deviceKey, recoveryCode }, 201);
 });

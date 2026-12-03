@@ -6,6 +6,7 @@ import { grudges } from "./grudges/routes";
 import { thanks } from "./thanks/routes";
 import { moderation } from "./moderation/routes";
 import { admin } from "./admin/routes";
+import { counter } from "./counter/routes";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -15,10 +16,11 @@ app.route("/", grudges);
 app.route("/", thanks);
 app.route("/", moderation);
 app.route("/", admin);
+app.route("/", counter);
 
 export class CampfireRoom extends DurableObject<Env> {}
 export class Lobby extends DurableObject<Env> {}
-export class VisitorCounter extends DurableObject<Env> {}
+export { VisitorCounter } from "./counter/visitor-counter";
 
 export default {
   fetch: app.fetch,

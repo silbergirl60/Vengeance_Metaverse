@@ -9,6 +9,8 @@ export const DAILY_NEW_USERS_PER_IPV4 = 30;
 /** New users per day per IPv6 /64 prefix (one subscriber usually owns a whole /64). */
 export const DAILY_NEW_USERS_PER_IPV6_64 = 10;
 export const REPORT_HIDE_THRESHOLD = 3;
+/** Reports one user may file per KST day. */
+export const DAILY_REPORT_LIMIT = 20;
 export const ROOM_CAPACITY = 40;
 export const TICK_MS = 100;
 export const PURGE_DAYS = 30;

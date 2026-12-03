@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { REPORT_HIDE_THRESHOLD } from "../../shared/limits";
+import { DAILY_REPORT_LIMIT, REPORT_HIDE_THRESHOLD } from "../../shared/limits";
+import { kstDayStart } from "../time";
 import { HttpError } from "../grudges/repo";
 import { requireUser, type AppEnv } from "../identity/middleware";
 
@@ -31,9 +32,20 @@ moderation.post("/api/reports", requireUser, async (c) => {
     throw new HttpError(400, "invalid");
   }
   const table = body.type === "grudge" ? "grudges" : "thanks";
-  const t = await c.env.DB.prepare(`SELECT author_id FROM ${table} WHERE id = ?`).bind(body.id).first<{ author_id: string }>();
+  const t = await c.env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`)
+    .bind(body.id)
+    .first<{ author_id: string; state: string; recipient_id: string | null }>();
   if (!t) throw new HttpError(404, "not_found");
   if (t.author_id === user.id) throw new HttpError(403, "forbidden");
+  // Thanks wall: anyone but the author may report while it is still open (sent); once locked onto
+  // the wall only the bound recipient may — otherwise strangers could vandalize the wall by reporting.
+  if (body.type === "thanks" && !(t.state === "sent" || (t.state === "locked" && t.recipient_id === user.id))) {
+    throw new HttpError(403, "forbidden");
+  }
+  const today = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter_id = ? AND created_at >= ?")
+    .bind(user.id, kstDayStart())
+    .first<{ n: number }>();
+  if ((today?.n ?? 0) >= DAILY_REPORT_LIMIT) return c.json({ error: "rate_limited", reason: "report_limit" }, 429);
   await c.env.DB.prepare("INSERT OR IGNORE INTO reports(target_type, target_id, reporter_id, created_at) VALUES(?,?,?,?)")
     .bind(body.type, body.id, user.id, Date.now())
     .run();

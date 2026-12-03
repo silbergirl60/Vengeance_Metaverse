@@ -99,3 +99,37 @@ it("thanks reports hide; lock on hidden thanks → 404", async () => {
   const l = await user("잠금");
   expect((await call("POST", `/api/thanks/${t}/lock`, l.key)).status).toBe(404);
 });
+
+it("locked thanks: only the bound recipient may report; strangers 403; sent: any non-author", async () => {
+  const a = await user("작성자");
+  const r = await user("받는이");
+  const s = await user("행인");
+  const mkT = async () => ((await (await call("POST", "/api/thanks", a.key, { recipientNick: "영희", content: "고마워" })).json()) as any).thanks.id as string;
+  const open = await mkT();
+  expect((await call("POST", "/api/reports", s.key, { type: "thanks", id: open })).status).toBe(204);
+  expect((await call("POST", "/api/reports", a.key, { type: "thanks", id: open })).status).toBe(403);
+  const t = await mkT();
+  expect((await call("POST", `/api/thanks/${t}/lock`, r.key)).status).toBe(200);
+  expect((await call("POST", "/api/reports", s.key, { type: "thanks", id: t })).status).toBe(403);
+  expect((await call("POST", "/api/reports", a.key, { type: "thanks", id: t })).status).toBe(403);
+  expect((await call("POST", "/api/reports", r.key, { type: "thanks", id: t })).status).toBe(204);
+});
+
+it("a reporter may file at most 20 reports per KST day → 429 report_limit", async () => {
+  const a = await user("작성자");
+  const rep = await user("신고왕");
+  await env.DB.prepare("INSERT INTO reports(target_type, target_id, reporter_id, created_at) VALUES('grudge', 'old', ?, ?)")
+    .bind(rep.id, Date.now() - 2 * 86_400_000)
+    .run(); // yesterday's reports don't count
+  for (let i = 0; i < 20; i++) {
+    await env.DB.prepare("INSERT INTO reports(target_type, target_id, reporter_id, created_at) VALUES('grudge', ?, ?, ?)")
+      .bind(`x${i}`, rep.id, Date.now())
+      .run();
+  }
+  const id = await mk(a.key);
+  const res = await call("POST", "/api/reports", rep.key, { type: "grudge", id });
+  expect(res.status).toBe(429);
+  expect(await res.json()).toEqual({ error: "rate_limited", reason: "report_limit" });
+  const other = await user("보통");
+  expect((await call("POST", "/api/reports", other.key, { type: "grudge", id })).status).toBe(204);
+});

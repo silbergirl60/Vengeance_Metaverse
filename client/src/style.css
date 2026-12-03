@@ -1,0 +1,16 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3ead7;color:#3b2f24;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.bar{position:sticky;top:0;z-index:2;background:#3b2f24;color:#f3ead7;text-align:center;font-size:13px;padding:8px}
+.nav{text-align:center;padding:8px;font-size:14px;color:#7a6650}.nav a{color:#3b2f24;padding:10px 6px}.nav a[aria-current=page]{color:#a8402f;font-weight:700}
+main{max-width:480px;margin:0 auto;padding:12px 16px 48px}
+.panel{background:#fffaf0;border:1px solid #cdbb98;border-left:6px solid #a8402f;border-radius:4px;padding:20px;box-shadow:0 2px 0 #cdbb98}
+button,input{font:inherit}
+button{min-height:44px;margin:8px 8px 0 0;padding:8px 14px;border:1px solid #3b2f24;border-radius:4px;background:#fffaf0;color:#3b2f24;cursor:pointer}
+.pri{background:#a8402f;border-color:#a8402f;color:#fff}.sub{display:inline-block;margin-top:12px;font-size:13px;color:#7a6650}
+label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;border:1px solid #cdbb98;border-radius:4px}
+.choices{display:flex;flex-wrap:wrap;gap:4px 12px}.choice{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:50%}
+.preview{width:72px;height:72px;margin:8px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid #3b2f24}
+.code{display:block;font-size:20px;padding:8px;margin:8px 0;background:#f3ead7;word-break:break-all}
+.warn{padding:10px;border:2px solid #a8402f;background:#fbe3dd;color:#7a1f12;font-weight:700}.er{color:#a8402f;min-height:1.6em;margin:4px 0}
+.txt{word-break:break-word}

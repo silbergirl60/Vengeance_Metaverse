@@ -5,7 +5,9 @@
   "scripts": {
     "test": "vitest run",
     "dev": "wrangler dev",
-    "typecheck": "tsc --noEmit"
+    "dev:client": "vite --config client/vite.config.ts",
+    "build:client": "rm -rf client/dist/assets && vite build --config client/vite.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p client"
   },
   "dependencies": {
     "hono": "^4.13.23"
@@ -13,7 +15,9 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.2",
     "@cloudflare/workers-types": "^5.20261201.1",
+    "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
   }

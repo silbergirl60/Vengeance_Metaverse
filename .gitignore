@@ -9,3 +9,5 @@ client/dist/*
 test-results/
 playwright-report/
 loadtest/
+/seed.sql
+/keys.json

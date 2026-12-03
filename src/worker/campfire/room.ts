@@ -142,8 +142,8 @@ export class CampfireRoom extends DurableObject<Env> {
     };
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ uid: t.uid, peer } satisfies Attachment);
-    const others = this.live(server);
-    this.send(server, { t: "init", you: peer.id, peers: others.map((o) => o.a.peer), fire: await this.fireLevel() });
+    // peers includes the joiner itself (with its spawn position); the client finds itself via `you`.
+    this.send(server, { t: "init", you: peer.id, peers: this.live().map((o) => o.a.peer), fire: await this.fireLevel() });
     this.broadcast({ t: "join", p: peer }, server);
     await this.countChanged();
     return new Response(null, { status: 101, webSocket: client });

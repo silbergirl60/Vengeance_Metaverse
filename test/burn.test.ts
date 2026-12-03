@@ -87,7 +87,7 @@ it("burn validation: recipient 403, bad body/room 400, other grudge's g-room 400
   expect((await row(id)).state).toBe("resolved");
 });
 
-it("burn succeeds (200) even if the room is unreachable / never joined", async () => {
+it("burn into a room nobody has joined (p-9999) still returns 200", async () => {
   const { a, id } = await grudge("resolved");
   expect((await burn(a.key, id, { public: false, room: "p-9999" })).status).toBe(200);
 });

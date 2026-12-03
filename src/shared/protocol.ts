@@ -33,6 +33,7 @@ export interface BurnNotice {
 export type ClientMsg = { t: "mv"; x: number; y: number } | { t: "emo"; e: Emote };
 
 export type ServerMsg =
+  /** `peers` includes the receiving player's own Peer (id === you). */
   | { t: "init"; you: string; peers: Peer[]; fire: number }
   | { t: "join"; p: Peer }
   | { t: "leave"; id: string }

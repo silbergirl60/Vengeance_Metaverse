@@ -50,7 +50,14 @@ it("two clients: B receives join(A), then st containing A position after mv", as
   const a = await connect("p-101", "ua", "에이");
   await ready(a);
   const you = a.of("init")[0].you;
-  expect(a.of("init")[0].peers.map((p) => p.nick)).toEqual(["비"]);
+  const init = a.of("init")[0];
+  expect(init.peers.map((p) => p.nick).sort()).toEqual(["비", "에이"].sort());
+  const self = init.peers.find((p) => p.id === init.you)!;
+  expect(self).toMatchObject({ nick: "에이", species: "bird", color: "dahong" });
+  expect(self.x).toBeGreaterThanOrEqual(0);
+  expect(self.x).toBeLessThanOrEqual(640);
+  expect(self.y).toBeGreaterThanOrEqual(0);
+  expect(self.y).toBeLessThanOrEqual(360);
   await vi.waitFor(() => expect(b.of("join").map((j) => j.p)).toMatchObject([{ id: you, nick: "에이", species: "bird", color: "dahong" }]));
   a.send({ t: "mv", x: 100, y: 50 });
   await vi.waitFor(() => expect(b.of("st").flatMap((s) => s.ps)).toContainEqual([you, 100, 50]), { timeout: 300 });
@@ -106,7 +113,9 @@ it("close after hibernation wake still broadcasts leave and mv still ticks", asy
   await vi.waitFor(() => expect(a.of("st").flatMap((s) => s.ps)).toContainEqual([bid, 9, 10]));
   const c = await connect("p-109", "uc");
   await ready(c);
-  expect(c.of("init")[0].peers.map((p) => [p.id, p.x, p.y]).sort()).toEqual([[aid, expect.any(Number), expect.any(Number)], [bid, 9, 10]].sort());
+  const cInit = c.of("init")[0];
+  expect(cInit.peers.map((p) => p.id).sort()).toEqual([aid, bid, cInit.you].sort());
+  expect(cInit.peers.find((p) => p.id === bid)).toMatchObject({ x: 9, y: 10 });
   a.ws.close(1000, "bye");
   await vi.waitFor(() => expect(b.of("leave")).toEqual([{ t: "leave", id: aid }]));
 });
@@ -130,11 +139,11 @@ it("reconnect with same uid closes old socket, peers see one A", async () => {
   }
   expect([...seen]).toEqual([fresh]);
   expect(b.of("leave")).toEqual([{ t: "leave", id: old }]);
-  expect(a2.of("init")[0].peers.map((p) => p.nick)).toEqual(["ub"]);
+  expect(a2.of("init")[0].peers.map((p) => p.id).sort()).toEqual([b.of("init")[0].you, fresh].sort());
   // a fresh joiner sees exactly B and one A
   const c = await connect("p-104", "uc");
   await ready(c);
-  expect(c.of("init")[0].peers.map((p) => p.id).sort()).toEqual([b.of("init")[0].you, fresh].sort());
+  expect(c.of("init")[0].peers.map((p) => p.id).sort()).toEqual([b.of("init")[0].you, fresh, c.of("init")[0].you].sort());
 });
 
 it("unknown message type {t:\"chat\"} is ignored, nothing broadcast", async () => {

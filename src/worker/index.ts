@@ -7,6 +7,7 @@ import { thanks } from "./thanks/routes";
 import { moderation } from "./moderation/routes";
 import { admin } from "./admin/routes";
 import { counter } from "./counter/routes";
+import { campfire } from "./campfire/routes";
 import { grudgePage } from "./pages/grudge-page";
 import { thanksPage } from "./pages/thanks-page";
 
@@ -19,11 +20,12 @@ app.route("/", thanks);
 app.route("/", moderation);
 app.route("/", admin);
 app.route("/", counter);
+app.route("/", campfire);
 app.route("/", grudgePage);
 app.route("/", thanksPage);
 
 export class CampfireRoom extends DurableObject<Env> {}
-export class Lobby extends DurableObject<Env> {}
+export { Lobby } from "./campfire/lobby";
 export { VisitorCounter } from "./counter/visitor-counter";
 
 export default {

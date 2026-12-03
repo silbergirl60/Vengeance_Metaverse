@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
 import { identity } from "./identity/routes";
 import { grudges } from "./grudges/routes";
@@ -24,7 +23,7 @@ app.route("/", campfire);
 app.route("/", grudgePage);
 app.route("/", thanksPage);
 
-export class CampfireRoom extends DurableObject<Env> {}
+export { CampfireRoom } from "./campfire/room";
 export { Lobby } from "./campfire/lobby";
 export { VisitorCounter } from "./counter/visitor-counter";
 

@@ -4,6 +4,7 @@ import { requireUser, type AppEnv } from "../identity/middleware";
 import { isBlocked } from "../moderation/limits";
 import type { Lobby } from "./lobby";
 import { signTicket, TICKET_TTL_S } from "./ticket";
+import { isPublicRoom, isRoomName } from "../../shared/protocol";
 
 export const campfire = new Hono<AppEnv>();
 
@@ -11,8 +12,6 @@ campfire.onError((err, c) => {
   if (err instanceof HttpError) return c.json({ error: err.reason, reason: err.reason }, err.status);
   throw err;
 });
-
-const MAX_PUBLIC_ROOM = 10000;
 
 campfire.post("/api/campfire/join", requireUser, async (c) => {
   const user = c.get("user");
@@ -24,7 +23,7 @@ campfire.post("/api/campfire/join", requireUser, async (c) => {
     room = await lobby.assign();
   } else if (typeof asked !== "string") {
     throw new HttpError(400, "invalid_room");
-  } else if (/^p-(0|[1-9]\d{0,4})$/.test(asked) && Number(asked.slice(2)) <= MAX_PUBLIC_ROOM) {
+  } else if (isPublicRoom(asked)) {
     room = asked;
   } else if (asked.startsWith("g-") && asked.length > 2) {
     const g = await getGrudge(c.env.DB, asked.slice(2));
@@ -44,4 +43,12 @@ campfire.post("/api/campfire/join", requireUser, async (c) => {
     exp: Math.floor(Date.now() / 1000) + TICKET_TTL_S,
   });
   return c.json({ room, ticket, wsUrl: `/ws/campfire/${room}?t=${encodeURIComponent(ticket)}` });
+});
+
+/** WebSocket entry: format-check the room name, then hand the upgrade to that room's DO (it verifies the ticket). */
+campfire.get("/ws/campfire/:room", async (c) => {
+  const room = c.req.param("room");
+  if (!isRoomName(room)) return new Response("not found", { status: 404 });
+  if (c.req.header("Upgrade")?.toLowerCase() !== "websocket") return new Response("upgrade required", { status: 426 });
+  return await c.env.ROOM.get(c.env.ROOM.idFromName(room)).fetch(c.req.raw);
 });

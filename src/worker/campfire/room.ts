@@ -30,6 +30,8 @@ const REPORT_THROTTLE_MS = 500;
 export const SWEEP_MS = 30_000;
 export const STALE_MS = 60_000;
 const SEEN_REFRESH_MS = 10_000;
+/** Re-report occupancy at least this often while occupied (Lobby staleness is 2 minutes). */
+const LOBBY_REFRESH_MS = 60_000;
 
 const clamp = (v: number, max: number) => Math.round(Math.min(max, Math.max(0, v)));
 const att = (ws: WebSocket) => ws.deserializeAttachment() as Attachment | null;
@@ -269,6 +271,8 @@ export class CampfireRoom extends DurableObject<Env> {
     // Trailing lobby report (or an unknown one after wake).
     if (this.reportDue !== null && now >= this.reportDue) await this.report(live.length);
     else if (fresh) await this.report(live.length);
+    // Heartbeat report: the Lobby treats counts older than 2 minutes as 0.
+    else if (live.length && now - this.lastReport >= LOBBY_REFRESH_MS) await this.report(live.length);
     if (this.reportDue !== null) await this.schedule(this.reportDue);
     // Keep sweeping while anyone is connected (schedule() keeps the earliest deadline).
     if (live.length) await this.schedule(now + SWEEP_MS);

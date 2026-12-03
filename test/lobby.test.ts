@@ -97,3 +97,23 @@ it("ticket expires after 60s and tampered ticket fails", async () => {
   expect(await verifyTicket("s", `${p}.${sig}x`, now)).toBeNull();
   expect(await verifyTicket("s", "garbage", now)).toBeNull();
 });
+
+it("assign treats counts older than 2 minutes as 0 (injectable clock)", async () => {
+  const l = lobby();
+  let now = 1_000_000;
+  await runInDurableObject(l, (i: Lobby) => {
+    i.now = () => now;
+  });
+  await l.report("p-0", ROOM_CAPACITY);
+  expect(await l.assign()).toBe("p-1");
+  now += 119_000;
+  expect(await l.assign()).toBe("p-1"); // still fresh
+  now += 2_000;
+  expect(await l.assign()).toBe("p-0"); // stale → treated as empty
+  await l.report("p-0", ROOM_CAPACITY);
+  expect(await l.assign()).toBe("p-1");
+  await runInDurableObject(l, async (i: Lobby, s) => {
+    expect(await s.storage.get("p-0")).toEqual({ count: ROOM_CAPACITY, at: now });
+    i.now = () => Date.now();
+  });
+});

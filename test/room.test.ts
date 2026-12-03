@@ -197,7 +197,7 @@ it("bad ticket, wrong room ticket, or bad room name are rejected", async () => {
 
 it("public room reports its count to the Lobby (final value delivered)", async () => {
   const lobby = env.LOBBY.get(env.LOBBY.idFromName("lobby")) as unknown as DurableObjectStub<Lobby>;
-  const count = () => runInDurableObject(lobby, (_i, s) => s.storage.get<number>("p-111"));
+  const count = () => runInDurableObject(lobby, (_i, s) => s.storage.get<{ count: number; at: number }>("p-111")).then((e) => e?.count);
   const cs: Client[] = [];
   for (const u of ["u1", "u2", "u3"]) cs.push(await connect("p-111", u));
   await Promise.all(cs.map(ready));

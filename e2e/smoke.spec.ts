@@ -46,12 +46,12 @@ test("grudge: write → accept → resolve → public burn toast in the shared g
   await b.locator("#ob").getByRole("button", { name: "시작하기" }).click();
   await expect(b.locator("#code")).toHaveText(/\S{4}-\S{4}-\S{4}/);
   await b.getByRole("button", { name: "적어 뒀어요" }).click();
-  await expect(b.locator(".st")).toHaveText("약속했어요");
+  await expect(b.locator(".st")).toHaveText("갚겠대요!");
 
   // ── A: resolve on the link page (session cookie) ──
   await a.goto(link);
   await a.getByRole("button", { name: "받았음 (풀어 주기)" }).click();
-  await expect(a.locator(".st")).toHaveText("풀렸어요");
+  await expect(a.locator(".st")).toHaveText("풀림 — 태우러 가요");
 
   // ── B: goes to the grudge's room first ──
   await b.reload();

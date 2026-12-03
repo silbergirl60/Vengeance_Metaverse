@@ -52,6 +52,7 @@ describe("ledger", () => {
     const text = document.body.textContent!;
     for (const s of all) expect(text).toContain(GRUDGE_LABEL[s]);
     expect(GRUDGE_LABEL.resolved).toBe("풀림 — 태우러 가요");
+    expect(text).toContain("풀리는 조건: 커피");
     expect(text).toContain("받았음 (풀어 주기)");
     expect(text).toContain("캠프파이어에서 태우기");
   });
@@ -84,7 +85,7 @@ describe("errors", () => {
     expect(navigate).toHaveBeenCalledWith(`/start?next=${encodeURIComponent("/play?room=g-1")}`);
   });
   it("maps reason daily_limit to Korean message", () => {
-    expect(errorMessage(new ApiError(429, "daily_limit"))).toBe("오늘은 원한을 그만 적어요 (하루 20개)");
+    expect(errorMessage(new ApiError(429, "daily_limit"))).toBe("오늘은 그만 적어요 (하루 20개)");
     expect(errorMessage(new ApiError(429, "per_recipient_limit"))).toBe("같은 친구에게 풀리지 않은 원한이 5개예요");
     expect(errorMessage(new ApiError(400, "banned"))).toBe("그 말은 쓸 수 없어요");
     expect(errorMessage(new ApiError(500, "x"))).toBe("잠시 뒤 다시 해 주세요");

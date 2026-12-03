@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { GrudgeState } from "../../shared/types";
+import { COND_LABEL, GRUDGE_STATE_LABEL } from "../../shared/copy";
 import { visitorTotalSafe } from "../counter/routes";
 import type { Env } from "../env";
 import { applyTransition, getGrudgeRow, HttpError } from "../grudges/repo";
@@ -7,15 +7,6 @@ import { roleOf } from "../grudges/state";
 import { userFromCookie } from "../identity/middleware";
 import { isBlocked } from "../moderation/limits";
 import { escapeHtml as h, HTML_HEADERS, layout, NOT_FOUND_TITLE, notFoundBody } from "./layout";
-
-const STATE_LABEL: Record<GrudgeState, string> = {
-  written: "아직 전해지지 않았어요",
-  delivered: "전해졌어요",
-  promised: "약속했어요",
-  declined: "억울하다고 했어요",
-  resolved: "풀렸어요",
-  burned: "",
-};
 
 export const grudgePage = new Hono<{ Bindings: Env }>();
 
@@ -65,14 +56,14 @@ grudgePage.get("/g/:id", async (c) => {
   }
 
   const body = `<div class="card"><p class="who">${h(g.authorNick)}님이 ${h(g.recipient_nick)}님에게</p>
-<p class="txt">${h(g.content)}</p><p class="cond">풀리는 조건: ${h(g.condition)}</p>
-<span class="st">${STATE_LABEL[g.state]}</span>${buttons ? `<div class="acts">${buttons}</div>` : ""}</div>`;
+<p class="txt">${h(g.content)}</p><p class="cond">${COND_LABEL} ${h(g.condition)}</p>
+<span class="st">${h(GRUDGE_STATE_LABEL[g.state])}</span>${buttons ? `<div class="acts">${buttons}</div>` : ""}</div>`;
 
   return c.body(
     layout({
       title: `${g.authorNick}님의 사소한 원한`,
       ogTitle: `${g.authorNick}님이 당신에게 사소한 원한을 적었습니다`,
-      ogDescription: `풀리는 조건: ${g.condition}`,
+      ogDescription: `${COND_LABEL} ${g.condition}`,
       body,
       visitors,
       interactive: { viewer: viewer ? "user" : "anon" },

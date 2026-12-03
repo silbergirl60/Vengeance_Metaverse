@@ -1,3 +1,4 @@
+import { COND_LABEL, GRUDGE_STATE_LABEL } from "@shared/copy";
 import type { GrudgeState, GrudgeView, ThanksState, ThanksView } from "@shared/types";
 import { api, ApiError, type Ledger } from "../api";
 import { h } from "./dom";
@@ -8,14 +9,7 @@ import { shareLink } from "./share";
 import { grudgeForm } from "./write-grudge";
 import { thanksForm } from "./write-thanks";
 
-export const GRUDGE_LABEL: Record<GrudgeState, string> = {
-  written: "보냄",
-  delivered: "친구가 봤어요",
-  promised: "갚겠대요!",
-  declined: "억울하대요",
-  resolved: "풀림 — 태우러 가요",
-  burned: "태움",
-};
+export const GRUDGE_LABEL: Record<GrudgeState, string> = GRUDGE_STATE_LABEL;
 export const THANKS_LABEL: Record<ThanksState, string> = { sent: "보냄", locked: "잠김 🔒" };
 
 export const burnUrl = (id: string, isPublic: boolean, together: boolean): string =>
@@ -80,7 +74,7 @@ function card(g: GrudgeView, mine: boolean, reload: () => void): HTMLElement {
     "li",
     { class: "card" },
     h("p", { class: "txt" }, mine ? `${g.recipient_nick}에게: ${g.content}` : `${g.authorNick}의 원한: ${g.content}`),
-    h("p", { class: "sub txt" }, `받고 싶은 것: ${g.condition}`),
+    h("p", { class: "sub txt" }, `${COND_LABEL} ${g.condition}`),
     h("p", { class: "state" }, GRUDGE_LABEL[g.state]),
     ...kids,
     note,

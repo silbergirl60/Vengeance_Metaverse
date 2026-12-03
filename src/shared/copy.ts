@@ -1,3 +1,17 @@
+import type { GrudgeState } from "./types";
+
+/** Grudge state labels — one map for the SPA ledger and the SSR link page. */
+export const GRUDGE_STATE_LABEL: Record<GrudgeState, string> = {
+  written: "보냄",
+  delivered: "친구가 봤어요",
+  promised: "갚겠대요!",
+  declined: "억울하대요",
+  resolved: "풀림 — 태우러 가요",
+  burned: "태움",
+};
+/** Prefix for a grudge's condition, SPA and SSR alike. */
+export const COND_LABEL = "풀리는 조건:";
+
 export const formatVisitors = (n: number): string => `지금까지 ${n.toLocaleString("ko-KR")}명이 원한을 적으러 왔다`;
 
 /** Korean reading of a final digit takes 으로 for 영(0)/삼(3)/육(6); every other digit 로. */

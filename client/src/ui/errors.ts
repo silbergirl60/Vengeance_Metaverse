@@ -2,7 +2,7 @@ import { ApiError } from "../api";
 import { navigate, startWithNext } from "./router";
 
 const MESSAGES: Record<string, string> = {
-  daily_limit: "오늘은 원한을 그만 적어요 (하루 20개)",
+  daily_limit: "오늘은 그만 적어요 (하루 20개)",
   per_recipient_limit: "같은 친구에게 풀리지 않은 원한이 5개예요",
   too_long: "너무 길어요",
   banned: "그 말은 쓸 수 없어요",

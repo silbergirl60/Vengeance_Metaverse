@@ -2,7 +2,7 @@ import { SELF, env } from "cloudflare:test";
 import { afterEach, describe, it, expect } from "vitest";
 import { call, user } from "./helpers";
 import { counterHooks, getVisitorTotal } from "../src/worker/counter/routes";
-import { formatVisitors } from "../src/shared/copy";
+import { COND_LABEL, formatVisitors, GRUDGE_STATE_LABEL } from "../src/shared/copy";
 import { INLINE_CLIENT } from "../src/worker/pages/inline-client";
 
 const page = (path: string, key?: string) =>
@@ -48,7 +48,7 @@ it("stranger view has no accept/decline/block buttons", async () => {
   expect(html).not.toContain("억울함");
   expect(html).not.toContain("차단");
   expect(html).not.toContain('data-act="accept"');
-  expect(html).toContain("약속했어요");
+  expect(html).toContain("갚겠대요!");
 });
 
 it("anonymous gets recipient buttons for written but no transition; cookie recipient opens", async () => {
@@ -185,4 +185,19 @@ it("onboarding form offers recovery-code continuation and the nickname hint; inl
   expect(html).toContain('<p class="hint">별명은 12자까지</p>');
   expect(html).toContain('"/api/recover"');
   expect(new TextEncoder().encode(INLINE_CLIENT).length).toBeLessThanOrEqual(4096);
+});
+
+it("SSR state labels and condition label come from the shared SPA copy", async () => {
+  const a = await user("토끼");
+  const r = await user("받는이");
+  const id = await mkGrudge(a.key);
+  let html = await (await page(`/g/${id}`, a.key)).text();
+  expect(html).toContain(`<span class="st">${GRUDGE_STATE_LABEL.written}</span>`);
+  expect(html).toContain(`<p class="cond">${COND_LABEL} 커피 사 줄게</p>`);
+  await call("POST", `/api/grudges/${id}/accept`, r.key);
+  html = await (await page(`/g/${id}`, a.key)).text();
+  expect(html).toContain(`<span class="st">갚겠대요!</span>`);
+  await call("POST", `/api/grudges/${id}/resolve`, a.key);
+  html = await (await page(`/g/${id}`, a.key)).text();
+  expect(html).toContain(`<span class="st">풀림 — 태우러 가요</span>`);
 });

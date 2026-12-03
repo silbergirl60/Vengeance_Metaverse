@@ -32,6 +32,8 @@ describe("text rules", () => {
     expect(containsBanned("씨.발")).toBe(true);
     expect(containsBanned("개 새 끼")).toBe(true);
     expect(containsBanned("병신")).toBe(true);
+    expect(containsBanned("너 진짜 시발놈")).toBe(true);
+    expect(containsBanned("시.발")).toBe(true);
   });
   it("detects PII", () => {
     expect(containsBanned("010-1234-5678")).toBe(true);
@@ -44,5 +46,9 @@ describe("text rules", () => {
     expect(containsBanned("머리끈 빌려줬는데 안 갚음")).toBe(false);
     expect(containsBanned("점심 3번 샀는데 모른 척함")).toBe(false);
     expect(containsBanned("머리로 1번 생각함")).toBe(false);
+    for (const t of [
+      "나를 보지 않음", "안 자지", "하자지만 안 함", "전염병 옮김", "닥쳐올 일", "이시 발견",
+      "점심으로 2000원 빌림", "커피로 5000원 갚음", "선물로 3만원", "커피 한 잔이면 풀릴 듯",
+    ]) expect(containsBanned(t), t).toBe(false);
   });
 });

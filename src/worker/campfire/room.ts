@@ -12,6 +12,8 @@ interface Attachment {
   peer: Peer;
   /** Set when a newer socket for the same uid took over; its close must not broadcast `leave`. */
   replaced?: true;
+  /** Last time (ms) a message arrived on this socket; refreshed lazily (only when ≥ SEEN_REFRESH_MS stale). */
+  seen?: number;
 }
 
 interface Fire {
@@ -24,6 +26,10 @@ const COLORS: readonly HanbokColor[] = ["dahong", "jjok", "songhwa", "yeondu", "
 const MV_PER_S = 20;
 const EMO_PER_S = 2;
 const REPORT_THROTTLE_MS = 500;
+/** Dead-socket sweep: while sockets are live, every SWEEP_MS drop those silent for > STALE_MS. */
+export const SWEEP_MS = 30_000;
+export const STALE_MS = 60_000;
+const SEEN_REFRESH_MS = 10_000;
 
 const clamp = (v: number, max: number) => Math.round(Math.min(max, Math.max(0, v)));
 const att = (ws: WebSocket) => ws.deserializeAttachment() as Attachment | null;
@@ -52,6 +58,8 @@ export class CampfireRoom extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Answered by the runtime without waking the DO; the reply time is read back in the sweep.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     // Woken with sockets attached → pending dirty marks may have been lost; the first tick sends everyone.
     if (ctx.getWebSockets().length === 0) this.dirty = new Set();
     ctx.blockConcurrencyWhile(async () => {
@@ -93,14 +101,12 @@ export class CampfireRoom extends DurableObject<Env> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("expected websocket", { status: 426 });
     const url = new URL(request.url);
     const name = decodeURIComponent(url.pathname.split("/").pop() ?? "");
-    if (this.room === null && name) {
-      this.room = name;
-      await this.ctx.storage.put("name", name);
-    }
+    // Verify before touching storage: an unauthenticated request must not create/name this DO.
     const t = await verifyTicket(this.env.TICKET_SECRET, url.searchParams.get("t") ?? "");
     if (
       !t ||
-      t.room !== this.room ||
+      !name ||
+      t.room !== (this.room ?? name) ||
       typeof t.uid !== "string" ||
       !t.uid ||
       typeof t.nick !== "string" ||
@@ -108,6 +114,10 @@ export class CampfireRoom extends DurableObject<Env> {
       !COLORS.includes(t.color)
     ) {
       return new Response("unauthorized", { status: 401 });
+    }
+    if (this.room === null) {
+      this.room = name;
+      await this.ctx.storage.put("name", name);
     }
 
     const pair = new WebSocketPair();
@@ -141,11 +151,12 @@ export class CampfireRoom extends DurableObject<Env> {
       y: Math.round(MAP_H / 2 + 60 + (Math.random() - 0.5) * 60),
     };
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uid: t.uid, peer } satisfies Attachment);
+    server.serializeAttachment({ uid: t.uid, peer, seen: Date.now() } satisfies Attachment);
     // peers includes the joiner itself (with its spawn position); the client finds itself via `you`.
     this.send(server, { t: "init", you: peer.id, peers: this.live().map((o) => o.a.peer), fire: await this.fireLevel() });
     this.broadcast({ t: "join", p: peer }, server);
     await this.countChanged();
+    await this.schedule(Date.now() + SWEEP_MS);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -153,6 +164,11 @@ export class CampfireRoom extends DurableObject<Env> {
     if (typeof raw !== "string" || raw.length > 256) return;
     const a = att(ws);
     if (!a || a.replaced) return;
+    const now = Date.now();
+    if (now - (a.seen ?? 0) >= SEEN_REFRESH_MS) {
+      a.seen = now;
+      ws.serializeAttachment(a);
+    }
     let m: unknown;
     try {
       m = JSON.parse(raw);
@@ -226,9 +242,23 @@ export class CampfireRoom extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(at);
   }
 
+  /** Last sign of life: max(auto-response "pong" time, last message time). */
+  private lastSeen(ws: WebSocket, a: Attachment): number {
+    const pong = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0;
+    return Math.max(pong, a.seen ?? 0);
+  }
+
+  /** Drop sockets that went silent (no ping, no message) for more than STALE_MS — no ghost avatars. */
+  private async sweep(now: number): Promise<void> {
+    for (const { ws, a } of this.live()) {
+      if (now - this.lastSeen(ws, a) > STALE_MS) await this.drop(ws, 1001);
+    }
+  }
+
   async alarm(): Promise<void> {
     this.alarmAt = null;
     const now = Date.now();
+    await this.sweep(now);
     // Position tick: changed positions only. After a wake the dirty set is unknown → send all once.
     const fresh = this.dirty === null;
     const live = this.live();
@@ -240,6 +270,8 @@ export class CampfireRoom extends DurableObject<Env> {
     if (this.reportDue !== null && now >= this.reportDue) await this.report(live.length);
     else if (fresh) await this.report(live.length);
     if (this.reportDue !== null) await this.schedule(this.reportDue);
+    // Keep sweeping while anyone is connected (schedule() keeps the earliest deadline).
+    if (live.length) await this.schedule(now + SWEEP_MS);
   }
 
   /** Report occupancy to the Lobby for public rooms, at most once per 500ms; the last value is always delivered. */

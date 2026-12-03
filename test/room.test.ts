@@ -1,4 +1,4 @@
-import { SELF, env, evictDurableObject, runInDurableObject } from "cloudflare:test";
+import { SELF, env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { it, expect, vi } from "vitest";
 import { signTicket } from "../src/worker/campfire/ticket";
 import { ROOM_CAPACITY } from "../src/shared/limits";
@@ -32,7 +32,9 @@ async function connect(room: string, uid: string, nick = uid): Promise<Client> {
     send: (m) => ws.send(typeof m === "string" ? m : JSON.stringify(m)),
     of: (t) => c.msgs.filter((m) => m.t === t) as any,
   };
-  ws.addEventListener("message", (e) => c.msgs.push(JSON.parse(e.data as string)));
+  ws.addEventListener("message", (e) => {
+    if (e.data !== "pong") c.msgs.push(JSON.parse(e.data as string));
+  });
   ws.addEventListener("close", (e) => {
     c.closed = { code: e.code, reason: e.reason };
   });
@@ -223,4 +225,56 @@ it("announceBurn raises fire (max 10, -1 per minute) and broadcasts burned", asy
   const c = await connect("p-112", "uc");
   await ready(c);
   expect(c.of("init")[0].fire).toBe(7);
+});
+
+it("unauthenticated upgrade (route or direct to DO) returns 401 and writes no storage", async () => {
+  expect((await SELF.fetch("https://example.com/ws/campfire/p-120", { headers: { Upgrade: "websocket" } })).status).toBe(401);
+  expect((await upgrade("p-120", "garbage")).status).toBe(401);
+  expect((await upgrade("p-120", await ticket("p-121", "ua"))).status).toBe(401);
+  const stub = roomStub("p-120");
+  // bypass the route: the DO itself must also verify before storing its name
+  const direct = await stub.fetch("https://example.com/ws/campfire/p-120?t=garbage", { headers: { Upgrade: "websocket" } });
+  expect(direct.status).toBe(401);
+  const wrong = await stub.fetch(`https://example.com/ws/campfire/p-120?t=${encodeURIComponent(await ticket("p-121", "ua"))}`, {
+    headers: { Upgrade: "websocket" },
+  });
+  expect(wrong.status).toBe(401);
+  await runInDurableObject(stub, async (_i, s) => {
+    expect(await s.storage.get("name")).toBeUndefined();
+  });
+});
+
+it("ping gets a pong auto-response", async () => {
+  const a = await connect("p-122", "ua");
+  await ready(a);
+  const raw: string[] = [];
+  a.ws.addEventListener("message", (e) => raw.push(e.data as string));
+  a.ws.send("ping");
+  await vi.waitFor(() => expect(raw).toContain("pong"));
+});
+
+it("alarm sweep drops a silent socket (> 60s) and broadcasts leave; live ones stay", async () => {
+  const a = await connect("p-123", "ua");
+  const b = await connect("p-123", "ub");
+  await ready(a);
+  await ready(b);
+  const aid = a.of("init")[0].you;
+  const stub = roomStub("p-123");
+  // age A's last sign of life past the 60s threshold
+  await runInDurableObject(stub, async (_i, s) => {
+    for (const ws of s.getWebSockets()) {
+      const at = ws.deserializeAttachment() as { uid: string; seen?: number };
+      if (at.uid === "ua") ws.serializeAttachment({ ...at, seen: Date.now() - 61_000 });
+    }
+    expect(await s.storage.getAlarm()).not.toBeNull(); // sweep scheduled while sockets are live
+  });
+  expect(await runDurableObjectAlarm(stub)).toBe(true);
+  await vi.waitFor(() => expect(b.of("leave")).toEqual([{ t: "leave", id: aid }]));
+  await vi.waitFor(() => expect(a.closed).not.toBeNull());
+  expect(b.closed).toBeNull();
+  await runInDurableObject(stub, async (_i, s) => {
+    const alarm = await s.storage.getAlarm();
+    expect(alarm).not.toBeNull(); // B still live → next sweep pending
+    expect(alarm! - Date.now()).toBeLessThanOrEqual(30_000);
+  });
 });

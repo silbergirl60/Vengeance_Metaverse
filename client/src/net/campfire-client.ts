@@ -46,6 +46,9 @@ type Listener<K extends keyof Events> = (v: Events[K]) => void;
 
 export const MOVE_INTERVAL_MS = 100;
 export const EMOTE_COOLDOWN_MS = 500;
+/** Heartbeat: "ping" every PING_MS while open; silence (no message, incl. "pong") for WATCHDOG_MS = dead link. */
+export const PING_MS = 20_000;
+export const WATCHDOG_MS = 45_000;
 const BACKOFF_BASE_MS = 500;
 const BACKOFF_MAX_MS = 8000;
 const OPEN = 1;
@@ -75,6 +78,8 @@ export class CampfireClient {
   private gen = 0; // bumps on every (re)connect / close; stale async work checks it
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private moveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private watchdog: ReturnType<typeof setTimeout> | null = null;
   private pendingMove: { x: number; y: number } | null = null;
   private lastEmote = -Infinity;
   private sawFull = false;
@@ -146,6 +151,25 @@ export class CampfireClient {
     if (this.moveTimer !== null) clearTimeout(this.moveTimer);
     this.retryTimer = this.moveTimer = null;
     this.pendingMove = null;
+    this.stopHeartbeat();
+  }
+
+  private stopHeartbeat(): void {
+    if (this.pingTimer !== null) clearInterval(this.pingTimer);
+    if (this.watchdog !== null) clearTimeout(this.watchdog);
+    this.pingTimer = this.watchdog = null;
+  }
+
+  /** (Re)arms the silence watchdog: no message for WATCHDOG_MS → treat the socket as closed. */
+  private feedWatchdog(ws: SocketLike): void {
+    if (this.watchdog !== null) clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(() => {
+      this.watchdog = null;
+      if (this.ws !== ws) return;
+      this.stopHeartbeat();
+      this.dropSocket(4002);
+      this.onClose(1006);
+    }, WATCHDOG_MS);
   }
 
   private dropSocket(code: number): void {
@@ -187,8 +211,14 @@ export class CampfireClient {
     this.room = r.room;
     const ws = this.wsFactory(this.origin + r.wsUrl);
     this.ws = ws;
+    this.stopHeartbeat();
+    this.feedWatchdog(ws);
+    this.pingTimer = setInterval(() => {
+      if (this.ws === ws && ws.readyState === OPEN) ws.send("ping");
+    }, PING_MS);
     ws.onmessage = (e) => {
-      if (typeof e.data !== "string") return;
+      if (this.ws === ws) this.feedWatchdog(ws);
+      if (typeof e.data !== "string" || e.data === "pong") return;
       let m: ServerMsg;
       try {
         m = JSON.parse(e.data) as ServerMsg;
@@ -200,6 +230,7 @@ export class CampfireClient {
     ws.onclose = (e) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.stopHeartbeat();
       this.onClose(e.code);
     };
   }

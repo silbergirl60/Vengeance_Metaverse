@@ -11,7 +11,7 @@ class FakeWS {
   closedWith: number | null = null;
   constructor(readonly url: string) {}
   send(d: string) {
-    this.sent.push(JSON.parse(d));
+    this.sent.push(d === "ping" ? d : JSON.parse(d));
   }
   close(code = 1000) {
     this.closedWith = code;
@@ -24,6 +24,9 @@ class FakeWS {
   }
   msg(m: ServerMsg) {
     this.onmessage?.({ data: JSON.stringify(m) });
+  }
+  raw(data: string) {
+    this.onmessage?.({ data });
   }
   serverClose(code: number) {
     this.readyState = 3;
@@ -264,6 +267,48 @@ describe("CampfireClient", () => {
       { t: "emo", e: "fire" },
       { t: "emo", e: "cry" },
     ]);
+  });
+
+  it("sends ping every 20s while open; raw pong is not parsed as JSON and keeps the link alive", async () => {
+    const { client, sockets, joinCampfire } = setup();
+    client.connect();
+    await flush();
+    const ws = sockets[0]!;
+    ws.open();
+    ws.msg({ t: "init", you: "a", peers: [peer("a")], fire: 0 });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(ws.sent.filter((m) => m === "ping")).toHaveLength(1);
+    // pongs keep arriving → no reconnect even after minutes
+    for (let i = 0; i < 10; i++) {
+      expect(() => ws.raw("pong")).not.toThrow();
+      await vi.advanceTimersByTimeAsync(20_000);
+    }
+    expect(joinCampfire).toHaveBeenCalledTimes(1);
+    expect(ws.closedWith).toBeNull();
+    expect(client.peers.size).toBe(1);
+  });
+
+  it("watchdog: 45s with no message of any kind → closes and reconnects via backoff", async () => {
+    const { client, sockets, joinCampfire } = setup();
+    const st: string[] = [];
+    client.on("status", (s) => st.push(s));
+    client.connect();
+    await flush();
+    const ws = sockets[0]!;
+    ws.open();
+    ws.msg({ t: "init", you: "a", peers: [peer("a")], fire: 0 });
+    await vi.advanceTimersByTimeAsync(44_999);
+    expect(joinCampfire).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ws.closedWith).not.toBeNull();
+    expect(st.at(-1)).toBe("reconnecting");
+    await vi.advanceTimersByTimeAsync(499);
+    expect(joinCampfire).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(joinCampfire).toHaveBeenCalledTimes(2);
+    expect(sockets).toHaveLength(2);
+    client.close();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("forwards emo and burned events", async () => {

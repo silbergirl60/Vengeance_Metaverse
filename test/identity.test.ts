@@ -113,3 +113,15 @@ it("cookie alone does not authenticate JSON API", async () => {
   const a = (await (await mk({ "CF-Connecting-IP": "6.6.6.6" })).json()) as any;
   expect((await me({ Cookie: `sk=${a.deviceKey}` })).status).toBe(401);
 });
+
+it("POST /api/session/key returns the cookie's key only with X-Sasohan: 1 and a valid cookie", async () => {
+  const a = (await (await mk({ "CF-Connecting-IP": "6.6.7.7" })).json()) as any;
+  const sk = (headers: Record<string, string>) => post("/api/session/key", {}, headers);
+  expect((await sk({ Cookie: `sk=${a.deviceKey}` })).status).toBe(403);
+  expect((await sk({ Cookie: `sk=${a.deviceKey}`, "X-Sasohan": "0" })).status).toBe(403);
+  expect((await sk({ "X-Sasohan": "1" })).status).toBe(404);
+  expect((await sk({ "X-Sasohan": "1", Cookie: "sk=bogus" })).status).toBe(404);
+  const ok = await sk({ "X-Sasohan": "1", Cookie: `sk=${a.deviceKey}` });
+  expect(ok.status).toBe(200);
+  expect(await ok.json()).toEqual({ deviceKey: a.deviceKey, user: a.user });
+});

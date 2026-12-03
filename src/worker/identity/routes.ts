@@ -6,7 +6,8 @@ import { bumpVisitors } from "../counter/routes";
 import { kstDay } from "../time";
 import { validateNickname } from "../moderation/text";
 import { hashKey, newDeviceKey, newId, newRecoveryCode, normalizeRecoveryCode } from "./keys";
-import { requireUser, type AppEnv } from "./middleware";
+import { requireUser, userFromKey, type AppEnv } from "./middleware";
+import { getCookie } from "hono/cookie";
 
 const SPECIES: Species[] = ["bird", "mouse"];
 const COLORS: HanbokColor[] = ["dahong", "jjok", "songhwa", "yeondu", "bunhong"];
@@ -85,4 +86,17 @@ identity.post("/api/session", requireUser, (c) => {
   const m = /^Device (\S+)$/.exec(c.req.header("Authorization") ?? "");
   setSessionCookie(c, m![1]);
   return c.body(null, 204);
+});
+
+/**
+ * Hands the SPA the device key behind its `sk` cookie (set by a link page), so identity survives the
+ * link page → SPA hop even when storage was empty. The custom header can't be sent cross-site without
+ * a CORS preflight (which we never grant), so a third-party page can't read the key.
+ */
+identity.post("/api/session/key", async (c) => {
+  if (c.req.header("X-Sasohan") !== "1") return c.json({ error: "forbidden", reason: "forbidden" }, 403);
+  const key = getCookie(c, "sk") ?? "";
+  const user = await userFromKey(c.env.DB, key);
+  if (!user) return c.json({ error: "not_found", reason: "not_found" }, 404);
+  return c.json({ deviceKey: key, user });
 });

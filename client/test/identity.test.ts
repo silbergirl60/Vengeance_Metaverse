@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createIdentityStore, defaultStorage } from "../src/identity";
 
 const mem = (): Storage => {
@@ -66,5 +66,43 @@ describe("identity store", () => {
     } finally {
       Object.defineProperty(window, "localStorage", orig);
     }
+  });
+});
+
+describe("restoreFromCookie (SPA boot)", () => {
+  it("no stored key → adopts the cookie's key from /api/session/key", async () => {
+    const { restoreFromCookie } = await import("../src/identity");
+    const s = createIdentityStore(mem());
+    await restoreFromCookie(s, async () => ({ deviceKey: "from-cookie" }));
+    expect(s.get()).toBe("from-cookie");
+  });
+  it("storage blocked → key kept in memory", async () => {
+    const { restoreFromCookie } = await import("../src/identity");
+    const s = createIdentityStore(null);
+    await restoreFromCookie(s, async () => ({ deviceKey: "mem-key" }));
+    expect(s.get()).toBe("mem-key");
+    expect(s.persisted).toBe(false);
+  });
+  it("existing key → no request; 404 → stays empty", async () => {
+    const { restoreFromCookie } = await import("../src/identity");
+    const s = createIdentityStore(mem());
+    s.set("mine");
+    const f = vi.fn(async () => ({ deviceKey: "other" }));
+    await restoreFromCookie(s, f);
+    expect(f).not.toHaveBeenCalled();
+    expect(s.get()).toBe("mine");
+    const e = createIdentityStore(mem());
+    await restoreFromCookie(e, async () => Promise.reject(Object.assign(new Error("404"), { status: 404 })));
+    expect(e.get()).toBeNull();
+  });
+  it("api.sessionKey POSTs /api/session/key with X-Sasohan: 1", async () => {
+    const { createApi } = await import("../src/api");
+    const f = vi.fn(async (..._a: unknown[]) => new Response(JSON.stringify({ deviceKey: "k", user: {} }), { status: 200 }));
+    const r = await createApi(() => null, f as unknown as typeof fetch).sessionKey();
+    expect(r.deviceKey).toBe("k");
+    const [path, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(path).toBe("/api/session/key");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["X-Sasohan"]).toBe("1");
   });
 });

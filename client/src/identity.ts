@@ -48,3 +48,17 @@ export function createIdentityStore(storage: Storage | null): IdentityStore {
 }
 
 export const identity = createIdentityStore(defaultStorage());
+
+/**
+ * Boot step: with no stored key, adopt the one behind the `sk` cookie (a link page may have created
+ * or recovered the account). Failures (404 = no cookie, network) just leave the store empty.
+ */
+export async function restoreFromCookie(store: IdentityStore, fetchKey: () => Promise<{ deviceKey: string }>): Promise<void> {
+  if (store.get() !== null) return;
+  try {
+    const { deviceKey } = await fetchKey();
+    if (deviceKey && store.get() === null) store.set(deviceKey);
+  } catch {
+    /* no cookie / offline: onboarding handles it */
+  }
+}

@@ -25,8 +25,8 @@ export interface WallLock {
 }
 
 export function createApi(getKey: () => string | null, f: typeof fetch = (...a) => fetch(...a)) {
-  async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const headers: Record<string, string> = {};
+  async function req<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+    const headers: Record<string, string> = { ...extra };
     const key = getKey();
     if (key) headers.Authorization = `Device ${key}`;
     if (body !== undefined) headers["content-type"] = "application/json";
@@ -47,6 +47,8 @@ export function createApi(getKey: () => string | null, f: typeof fetch = (...a) 
       post<{ user: PublicUser; deviceKey: string; recoveryCode: string }>("/api/users", b),
     recover: (code: string) => post<{ user: PublicUser; deviceKey: string }>("/api/recover", { code }),
     me: () => req<{ user: PublicUser }>("GET", "/api/me"),
+    /** Device key behind the `sk` cookie a link page set (404 when there is none). */
+    sessionKey: () => req<{ user: PublicUser; deviceKey: string }>("POST", "/api/session/key", {}, { "X-Sasohan": "1" }),
     ledger: () => req<Ledger>("GET", "/api/ledger"),
     createGrudge: (b: { recipientNick: string; content: string; condition: string }) =>
       post<{ grudge: GrudgeView; link: string }>("/api/grudges", b),

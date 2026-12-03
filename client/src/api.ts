@@ -50,6 +50,7 @@ export function createApi(getKey: () => string | null, f: typeof fetch = (...a) 
     ledger: () => req<Ledger>("GET", "/api/ledger"),
     createGrudge: (b: { recipientNick: string; content: string; condition: string }) =>
       post<{ grudge: GrudgeView; link: string }>("/api/grudges", b),
+    deleteGrudge: (id: string) => req<void>("DELETE", `/api/grudges/${encodeURIComponent(id)}`),
     resolve: (id: string) => post<{ grudge: GrudgeView }>(`/api/grudges/${encodeURIComponent(id)}/resolve`).then(() => undefined),
     burn: (id: string, isPublic: boolean, room?: string) =>
       post<{ grudge: GrudgeView }>(`/api/grudges/${encodeURIComponent(id)}/burn`, { public: isPublic, room }),

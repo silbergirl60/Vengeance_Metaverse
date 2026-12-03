@@ -14,3 +14,7 @@ label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;bor
 .code{display:block;font-size:20px;padding:8px;margin:8px 0;background:#f3ead7;word-break:break-all}
 .warn{padding:10px;border:2px solid #a8402f;background:#fbe3dd;color:#7a1f12;font-weight:700}.er{color:#a8402f;min-height:1.6em;margin:4px 0}
 .txt{word-break:break-word}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}.tabs button{margin:0;flex:1 1 40%;font-size:14px}.tabs [aria-selected=true]{background:#3b2f24;color:#f3ead7}
+.cards{list-style:none;margin:0;padding:0}.card{background:#fffaf0;border:1px solid #cdbb98;border-radius:4px;padding:12px 16px;margin-bottom:10px}
+.card p{margin:4px 0}.state{font-weight:700;color:#a8402f}.empty{padding:16px 0;text-align:center}.share{margin:8px 0}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(59,47,36,.6);display:flex;align-items:center;justify-content:center;padding:16px}

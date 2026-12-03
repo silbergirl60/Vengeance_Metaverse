@@ -1,13 +1,8 @@
+import { graphemeLength } from "../../shared/text";
 import { MAX_NICK_LEN } from "../../shared/limits";
 import { BANNED_WEAK_WORDS, BANNED_WORDS, PII_PATTERNS, WEAK_ALLOWLIST } from "./banned-words";
 
-const segmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
-
-export function graphemeLength(s: string): number {
-  let n = 0;
-  for (const _ of segmenter.segment(s)) n++;
-  return n;
-}
+export { graphemeLength };
 
 export function normalizeForFilter(s: string): string {
   return s.normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}\p{N}_​-‍﻿]+/gu, "");

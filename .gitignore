@@ -2,4 +2,12 @@ node_modules/
 .superpowers/
 .wrangler/
 dist/
+!client/dist/
+client/dist/*
+!client/dist/.gitkeep
 .dev.vars
+test-results/
+playwright-report/
+loadtest/
+/seed.sql
+/keys.json

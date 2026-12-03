@@ -1,20 +1,13 @@
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import { DAILY_NEW_USERS_PER_IP, MAX_NICK_LEN } from "../../shared/limits";
+import { DAILY_NEW_USERS_PER_IP } from "../../shared/limits";
 import type { HanbokColor, PublicUser, Species } from "../../shared/types";
+import { validateNickname } from "../moderation/text";
 import { hashKey, newDeviceKey, newId, newRecoveryCode, normalizeRecoveryCode } from "./keys";
 import { requireUser, type AppEnv } from "./middleware";
 
 const SPECIES: Species[] = ["bird", "mouse"];
 const COLORS: HanbokColor[] = ["dahong", "jjok", "songhwa", "yeondu", "bunhong"];
-
-// Temporary: length-only check; replaced by Task 3's validateNickname.
-function validateNickname(n: unknown): n is string {
-  if (typeof n !== "string") return false;
-  const t = n.trim();
-  if (!t) return false;
-  return [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(t)].length <= MAX_NICK_LEN;
-}
 
 function kstDay(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
@@ -28,9 +21,11 @@ export const identity = new Hono<AppEnv>();
 
 identity.post("/api/users", async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body || !validateNickname(body.nickname) || !SPECIES.includes(body.species) || !COLORS.includes(body.color)) {
+  if (!body || !SPECIES.includes(body.species) || !COLORS.includes(body.color) || typeof body.nickname !== "string") {
     return c.json({ error: "invalid" }, 400);
   }
+  const nick = validateNickname(body.nickname);
+  if (!nick.ok) return c.json({ error: "invalid", reason: nick.reason }, 400);
   const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
   const row = await c.env.DB.prepare(
     "INSERT INTO ip_daily(ip, day, count) VALUES(?, ?, 1) ON CONFLICT(ip, day) DO UPDATE SET count = count + 1 RETURNING count",
@@ -39,7 +34,7 @@ identity.post("/api/users", async (c) => {
     .first<{ count: number }>();
   if (!row || row.count > DAILY_NEW_USERS_PER_IP) return c.json({ error: "rate_limited" }, 429);
 
-  const user: PublicUser = { id: newId(), nickname: body.nickname.trim(), species: body.species, color: body.color };
+  const user: PublicUser = { id: newId(), nickname: nick.value, species: body.species, color: body.color };
   const deviceKey = newDeviceKey();
   const recoveryCode = newRecoveryCode();
   await c.env.DB.batch([

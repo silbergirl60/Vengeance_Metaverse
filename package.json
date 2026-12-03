@@ -11,7 +11,8 @@
     "sprites": "tsx scripts/gen-sprites.ts"
   },
   "dependencies": {
-    "hono": "^4.13.23"
+    "hono": "^4.13.23",
+    "phaser": "^3.90.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.2",

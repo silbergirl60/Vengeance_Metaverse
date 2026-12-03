@@ -1,5 +1,5 @@
 import { MAX_NICK_LEN } from "../../shared/limits";
-import { BANNED_WEAK_WORDS, BANNED_WORDS, PII_PATTERNS, WEAK_SUFFIXES } from "./banned-words";
+import { BANNED_WEAK_WORDS, BANNED_WORDS, PII_PATTERNS, WEAK_ALLOWLIST } from "./banned-words";
 
 const segmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
 
@@ -16,20 +16,21 @@ export function normalizeForFilter(s: string): string {
 const NORMALIZED_BANNED = BANNED_WORDS.map(normalizeForFilter).filter(Boolean);
 
 const SEP = "[\\s\\p{P}\\p{S}\\p{N}_\\u200b-\\u200d\\ufeff]*";
-const WEAK_RES = BANNED_WEAK_WORDS.map(
-  (w) =>
-    new RegExp(
-      `(?<![가-힣])${[...w].join(SEP)}(?:${WEAK_SUFFIXES.join("|")})?(?![가-힣])`,
-      "u",
-    ),
-);
+const WEAK_RES = BANNED_WEAK_WORDS.map((w) => {
+  const chars = [...w.normalize("NFKC")];
+  return new RegExp(
+    `(?<![가-힣])${chars.join("")}|(?<![가-힣])${chars.join(SEP)}(?![가-힣])`,
+    "u",
+  );
+});
+const ALLOW_RE = new RegExp(WEAK_ALLOWLIST.map((w) => w.normalize("NFKC")).join("|"), "gu");
 
 export function containsBanned(s: string): boolean {
   const t = s.normalize("NFKC");
   if (PII_PATTERNS.some((re) => re.test(t))) return true;
   const n = normalizeForFilter(t);
   if (NORMALIZED_BANNED.some((w) => n.includes(w))) return true;
-  const lower = t.toLowerCase();
+  const lower = t.toLowerCase().replace(ALLOW_RE, " ");
   return WEAK_RES.some((re) => re.test(lower));
 }
 

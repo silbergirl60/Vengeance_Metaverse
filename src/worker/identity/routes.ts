@@ -2,16 +2,13 @@ import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { DAILY_NEW_USERS_PER_IP } from "../../shared/limits";
 import type { HanbokColor, PublicUser, Species } from "../../shared/types";
+import { kstDay } from "../time";
 import { validateNickname } from "../moderation/text";
 import { hashKey, newDeviceKey, newId, newRecoveryCode, normalizeRecoveryCode } from "./keys";
 import { requireUser, type AppEnv } from "./middleware";
 
 const SPECIES: Species[] = ["bird", "mouse"];
 const COLORS: HanbokColor[] = ["dahong", "jjok", "songhwa", "yeondu", "bunhong"];
-
-function kstDay(): string {
-  return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
-}
 
 function setSessionCookie(c: Parameters<typeof setCookie>[0], key: string) {
   setCookie(c, "sk", key, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 31536000 });

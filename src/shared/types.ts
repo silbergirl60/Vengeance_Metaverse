@@ -38,3 +38,15 @@ export interface Thanks {
   created_at: number;
   locked_at: number | null;
 }
+
+export type GrudgeView = Omit<Grudge, "author_id" | "recipient_id"> & {
+  authorNick: string;
+  authorSpecies: Species;
+  authorColor: HanbokColor;
+};
+
+export type ThanksView = Omit<Thanks, "author_id" | "recipient_id"> & {
+  authorNick: string;
+  authorSpecies: Species;
+  authorColor: HanbokColor;
+};

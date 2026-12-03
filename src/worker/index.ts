@@ -8,6 +8,7 @@ import { admin } from "./admin/routes";
 import { counter } from "./counter/routes";
 import { campfire } from "./campfire/routes";
 import { grudgePage } from "./pages/grudge-page";
+import { purgeBurned } from "./cron/purge";
 import { thanksPage } from "./pages/thanks-page";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -29,7 +30,7 @@ export { VisitorCounter } from "./counter/visitor-counter";
 
 export default {
   fetch: app.fetch,
-  async scheduled(_controller: ScheduledController, _env: Env, _ctx: ExecutionContext): Promise<void> {
-    // purge job is added in a later task
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(purgeBurned(env.DB, Date.now()));
   },
 } satisfies ExportedHandler<Env>;

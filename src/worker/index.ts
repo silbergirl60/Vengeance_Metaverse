@@ -4,6 +4,8 @@ import type { Env } from "./env";
 import { identity } from "./identity/routes";
 import { grudges } from "./grudges/routes";
 import { thanks } from "./thanks/routes";
+import { moderation } from "./moderation/routes";
+import { admin } from "./admin/routes";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -11,6 +13,8 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 app.route("/", identity);
 app.route("/", grudges);
 app.route("/", thanks);
+app.route("/", moderation);
+app.route("/", admin);
 
 export class CampfireRoom extends DurableObject<Env> {}
 export class Lobby extends DurableObject<Env> {}

@@ -20,12 +20,12 @@ export async function getThanksRow(db: D1Database, id: string): Promise<ThanksRo
 export async function lockThanks(db: D1Database, id: string, userId: string): Promise<void> {
   const now = Date.now();
   const r = await db
-    .prepare("UPDATE thanks SET state = 'locked', recipient_id = ?, locked_at = ? WHERE id = ? AND state = 'sent' AND author_id != ?")
+    .prepare("UPDATE thanks SET state = 'locked', recipient_id = ?, locked_at = ? WHERE id = ? AND state = 'sent' AND hidden = 0 AND author_id != ?")
     .bind(userId, now, id, userId)
     .run();
   if (r.meta.changes > 0) return;
   const t = await getThanks(db, id);
-  if (!t) throw new HttpError(404, "not_found");
+  if (!t || t.hidden === 1) throw new HttpError(404, "not_found");
   if (t.author_id === userId) throw new HttpError(403, "forbidden");
   throw new HttpError(409, "conflict");
 }

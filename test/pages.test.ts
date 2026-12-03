@@ -3,6 +3,7 @@ import { afterEach, describe, it, expect } from "vitest";
 import { call, user } from "./helpers";
 import { counterHooks, getVisitorTotal } from "../src/worker/counter/routes";
 import { formatVisitors } from "../src/shared/copy";
+import { INLINE_CLIENT } from "../src/worker/pages/inline-client";
 
 const page = (path: string, key?: string) =>
   SELF.fetch("https://example.com" + path, { headers: key ? { Cookie: `sk=${key}` } : {} });
@@ -174,4 +175,14 @@ describe("visitor counter is slow or down", () => {
     expect(api.status).toBe(503);
     expect(await api.json()).toEqual({ error: "unavailable", reason: "unavailable" });
   });
+});
+
+it("onboarding form offers recovery-code continuation and the nickname hint; inline client ≤ 4KB", async () => {
+  const a = await user("토끼");
+  const html = await (await page(`/g/${await mkGrudge(a.key)}`)).text();
+  expect(html).toContain('<button class="sub" id="rt" type="button">이미 장부가 있나요? 복구 코드로 이어하기</button>');
+  expect(html).toMatch(/<form id="rv" hidden>[\s\S]*<input type="text" name="code"[\s\S]*<\/form>/);
+  expect(html).toContain('<p class="hint">별명은 12자까지</p>');
+  expect(html).toContain('"/api/recover"');
+  expect(new TextEncoder().encode(INLINE_CLIENT).length).toBeLessThanOrEqual(4096);
 });

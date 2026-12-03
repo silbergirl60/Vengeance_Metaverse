@@ -24,7 +24,7 @@ button,.btn{min-height:44px;padding:8px 14px;border:1px solid #3b2f24;border-rad
 .pri{background:#a8402f;border-color:#a8402f;color:#fff}.sub{font-size:13px;border-color:#cdbb98;color:#7a6650}
 form,#rc,#bc{margin-top:16px;padding:14px;background:#fffaf0;border:1px solid #cdbb98;border-radius:4px}
 label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;border:1px solid #cdbb98;border-radius:4px}
-.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:2px}
+.hint{margin:2px 0 0;font-size:13px;color:#7a6650}.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:2px}
 code{display:block;font-size:20px;padding:8px;background:#f3ead7;word-break:break-all}[hidden]{display:none!important}.er{color:#a8402f}`;
 
 export interface LayoutOpts {
@@ -44,10 +44,13 @@ function onboarding(): string {
       `<label><input type="radio" name="c" value="${id}"${i === 0 ? " checked" : ""}> <span class="sw" style="background:${hex}"></span>${name}</label>`,
   ).join("");
   return `<form id="ob" hidden><p>먼저 이름표부터 달아 주세요</p>
-<label>별명 <input type="text" name="n" maxlength="24" required></label>
+<label>별명 <input type="text" name="n" maxlength="24" required></label><p class="hint">별명은 12자까지</p>
 <label><input type="radio" name="s" value="bird" checked> 새</label><label><input type="radio" name="s" value="mouse"> 쥐</label>
 <p>한복 색</p>${colors}
-<p class="er" id="er"></p><button class="pri" type="submit">시작하기</button></form>
+<p class="er" id="er"></p><button class="pri" type="submit">시작하기</button>
+<button class="sub" id="rt" type="button">이미 장부가 있나요? 복구 코드로 이어하기</button></form>
+<form id="rv" hidden><label>복구 코드 <input type="text" name="code" autocomplete="off" required></label>
+<p class="er" id="rer"></p><button class="pri" type="submit">이어하기</button></form>
 <div id="rc" hidden><p>이 코드를 적어 두면 다른 폰에서도 장부를 이어 쓸 수 있어요</p><code id="code"></code>
 <p class="er" id="np" hidden>이 브라우저는 장부를 기억하지 못할 수 있어요. 복구 코드를 꼭 저장하세요</p><button class="pri" id="go" type="button">적어 뒀어요</button></div>`;
 }

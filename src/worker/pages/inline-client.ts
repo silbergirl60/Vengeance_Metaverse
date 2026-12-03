@@ -1,4 +1,4 @@
-/** Tiny dependency-free client (ES2017) inlined into SSR link pages. Budget: <= 2KB. */
+/** Tiny dependency-free client (ES2017) inlined into SSR link pages. Budget: <= 4KB. */
 export const INLINE_CLIENT = `(()=>{
 const K="sasohan.key",d=document,$=i=>d.getElementById(i);let m="",p=1,cur=null;
 const g=()=>{try{return localStorage.getItem(K)||m}catch(e){return m}};
@@ -12,8 +12,12 @@ else if(a=="share"){const u=location.href;navigator.share?navigator.share({url:u
 else run(t)});
 $("ob").onsubmit=async e=>{e.preventDefault();const x=new FormData(e.target),er=$("er");er.textContent="";
 try{const r=await post("/api/users",JSON.stringify({nickname:x.get("n"),species:x.get("s"),color:x.get("c")}));const j=await r.json();
-if(!r.ok){er.textContent=r.status==429?"오늘은 더 만들 수 없어요":"별명을 다시 확인해 주세요";return}
+if(!r.ok){er.textContent=r.status==429?"오늘은 더 만들 수 없어요":j.reason=="too_long"?"별명은 12자까지예요":"별명을 다시 확인해 주세요";return}
 s(j.deviceKey);e.target.hidden=1;$("rc").hidden=0;$("code").textContent=j.recoveryCode;$("np").hidden=p}catch(x){er.textContent="연결이 끊겼어요"}};
+$("rt").onclick=()=>{$("ob").hidden=1;$("rv").hidden=0};
+$("rv").onsubmit=async e=>{e.preventDefault();const er=$("rer");er.textContent="";
+try{const r=await post("/api/recover",JSON.stringify({code:new FormData(e.target).get("code")}));if(!r.ok){er.textContent=r.status==404?"복구 코드를 찾을 수 없어요":"잠시 뒤 다시 눌러 주세요";return}
+s((await r.json()).deviceKey);location.reload()}catch(x){er.textContent="연결이 끊겼어요"}};
 $("go").onclick=()=>cur?run(cur):location.reload();
 try{if(d.body.dataset.viewer=="anon"&&g()&&!sessionStorage.sx){sessionStorage.sx=1;post("/api/session","",g()).then(r=>r.ok&&location.reload())}}catch(e){}
 })();`;

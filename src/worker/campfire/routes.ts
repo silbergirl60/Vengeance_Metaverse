@@ -24,7 +24,7 @@ campfire.post("/api/campfire/join", requireUser, async (c) => {
     room = await lobby.assign();
   } else if (typeof asked !== "string") {
     throw new HttpError(400, "invalid_room");
-  } else if (/^p-\d{1,5}$/.test(asked) && Number(asked.slice(2)) <= MAX_PUBLIC_ROOM) {
+  } else if (/^p-(0|[1-9]\d{0,4})$/.test(asked) && Number(asked.slice(2)) <= MAX_PUBLIC_ROOM) {
     room = asked;
   } else if (asked.startsWith("g-") && asked.length > 2) {
     const g = await getGrudge(c.env.DB, asked.slice(2));

@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { it, expect } from "vitest";
 import { call, user } from "./helpers";
 import { signTicket, verifyTicket } from "../src/worker/campfire/ticket";
@@ -22,6 +22,10 @@ it("assign returns p-0 again after p-0 reports 39", async () => {
   await l.report("p-0", ROOM_CAPACITY - 1);
   expect(await l.assign()).toBe("p-0");
   await l.report("g-abc", 5); // ignored
+  await runInDurableObject(l, async (_i, state) => {
+    expect([...(await state.storage.list({ prefix: "g-" })).keys()]).toEqual([]);
+  });
+  expect(await l.assign()).toBe("p-0");
 });
 
 const resolved = async () => {
@@ -59,6 +63,25 @@ it("join without room assigns a public room", async () => {
   expect(b.wsUrl.startsWith(`/ws/campfire/${b.room}?t=`)).toBe(true);
   expect((await call("POST", "/api/campfire/join", u.key, { room: "p-3" })).status).toBe(200);
   expect((await call("POST", "/api/campfire/join", u.key, { room: "p-99999" })).status).toBe(400);
+  expect((await call("POST", "/api/campfire/join", u.key, { room: "p-007" })).status).toBe(400);
+  expect((await call("POST", "/api/campfire/join", u.key, { room: "p-00" })).status).toBe(400);
+  expect((await call("POST", "/api/campfire/join", u.key, { room: "p-12" })).status).toBe(200);
+});
+
+it("burned grudge: author and bound recipient may join; hidden or blocked-author is 404", async () => {
+  const { a, r, s, id } = await resolved();
+  await call("POST", `/api/grudges/${id}/resolve`, a.key);
+  await env.DB.prepare("UPDATE grudges SET state='burned', burned_at=1 WHERE id=?").bind(id).run();
+  for (const u of [a, r]) expect((await call("POST", "/api/campfire/join", u.key, { room: `g-${id}` })).status).toBe(200);
+  expect((await call("POST", "/api/campfire/join", s.key, { room: `g-${id}` })).status).toBe(403);
+
+  await env.DB.prepare("INSERT INTO blocks(blocker_id, blocked_id) VALUES(?,?)").bind(r.id, a.id).run();
+  expect((await call("POST", "/api/campfire/join", r.key, { room: `g-${id}` })).status).toBe(404);
+  expect((await call("POST", "/api/campfire/join", a.key, { room: `g-${id}` })).status).toBe(200);
+  await env.DB.prepare("DELETE FROM blocks").run();
+
+  await env.DB.prepare("UPDATE grudges SET hidden=1 WHERE id=?").bind(id).run();
+  for (const u of [a, r]) expect((await call("POST", "/api/campfire/join", u.key, { room: `g-${id}` })).status).toBe(404);
 });
 
 it("ticket expires after 60s and tampered ticket fails", async () => {

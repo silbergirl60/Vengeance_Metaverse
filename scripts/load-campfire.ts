@@ -11,11 +11,13 @@
  *  - default: created via POST /api/users, each with its own `CF-Connecting-IP` header (only honoured by
  *    local `wrangler dev`; on the real edge the header is set by Cloudflare).
  *  - `--keys <file>`: reuse device keys from a JSON array (created on first run if missing).
- *  - staging: `--seed-sql seed.sql --keys keys.json` writes users offline and exits; apply with
- *    `wrangler d1 execute DB --env staging --remote --file seed.sql`, then run with `--keys keys.json`.
+ *  - staging: `--seed-sql loadtest/seed.sql --keys loadtest/keys.json` writes users offline and exits; apply with
+ *    `wrangler d1 execute DB --env staging --remote --file loadtest/seed.sql`, then run with `--keys loadtest/keys.json`.
+ *    STAGING ONLY — never apply the seed to production. `loadtest/` is gitignored; keys.json holds plaintext device keys.
  * Rooms are explicit public rooms `p-{base}`…`p-{base+rooms-1}` (`--base`, default 9000).
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { hashKey, newDeviceKey, newId, newRecoveryCode, normalizeRecoveryCode } from "../src/worker/identity/keys.ts";
 
@@ -45,6 +47,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const sqlStr = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
 async function seedSql(out: string, keysFile: string): Promise<void> {
+  console.warn("WARNING: STAGING ONLY — never run this seed against production (use --env staging --remote).");
+  console.warn("keys file holds plaintext device keys: keep it out of git (loadtest/ is gitignored).");
+  mkdirSync(dirname(out), { recursive: true });
+  mkdirSync(dirname(keysFile), { recursive: true });
   const keys: string[] = [];
   const rows: string[] = [];
   const now = Date.now();
@@ -87,7 +93,10 @@ async function loadKeys(): Promise<string[]> {
     return all;
   }
   const keys = await createUsers(PER_ROOM);
-  if (a.keys) writeFileSync(a.keys, JSON.stringify(keys));
+  if (a.keys) {
+    mkdirSync(dirname(a.keys), { recursive: true });
+    writeFileSync(a.keys, JSON.stringify(keys));
+  }
   return keys;
 }
 

@@ -20,6 +20,8 @@ npm run dev                                 # wrangler dev → http://localhost:
 
 ## 테스트·점검
 
+먼저 `cp .dev.vars.example .dev.vars` (e2e·budgets·load가 띄우는 `wrangler dev`가 `TICKET_SECRET`을 읽는다).
+
 | 명령 | 내용 |
 | --- | --- |
 | `npx vitest run` | Worker(D1·DO 포함) + 클라이언트 단위 테스트 |
@@ -31,10 +33,13 @@ npm run dev                                 # wrangler dev → http://localhost:
 부하 테스트 사용자: 기본은 `POST /api/users`로 만들며 사용자마다 다른 `CF-Connecting-IP`를 보낸다(로컬 `wrangler dev`에서만 통함).
 실제 Cloudflare에서는 IP당 하루 10명 제한에 걸리므로 미리 D1에 넣는다:
 
+> **STAGING ONLY — 프로덕션 DB에는 절대 넣지 말 것.** 시드는 가짜 사용자를 만든다. 반드시 `--env staging --remote`로만 실행한다.
+> 출력 파일은 `loadtest/`(gitignore됨)에 둔다. `keys.json`에는 평문 기기 키가 들어 있으니 커밋·공유하지 않는다.
+
 ```sh
-npm run load -- --per-room 40 --seed-sql seed.sql --keys keys.json
-npx wrangler d1 execute DB --env staging --remote --file seed.sql
-npm run load -- --url wss://<staging 도메인> --rooms 25 --per-room 40 --duration 60 --keys keys.json
+npm run load -- --per-room 40 --seed-sql loadtest/seed.sql --keys loadtest/keys.json
+npx wrangler d1 execute DB --env staging --remote --file loadtest/seed.sql
+npm run load -- --url wss://<staging 도메인> --rooms 25 --per-room 40 --duration 60 --keys loadtest/keys.json
 ```
 
 ### 결과 기록

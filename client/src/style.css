@@ -16,7 +16,7 @@ label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;bor
 .txt{word-break:break-word}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}.tabs button{margin:0;flex:1 1 40%;font-size:14px}.tabs [aria-selected=true]{background:#3b2f24;color:#f3ead7}
 .cards{list-style:none;margin:0;padding:0}.card{background:#fffaf0;border:1px solid #cdbb98;border-radius:4px;padding:12px 16px;margin-bottom:10px}
-.card p{margin:4px 0}.state{font-weight:700;color:#a8402f}.empty{padding:16px 0;text-align:center}.share{margin:8px 0}
+.card p{margin:4px 0}.state{font-weight:700;color:#a8402f}.empty{padding:16px 0;text-align:center}.share{margin:8px 0}.share-card{background:#fffaf0;border:1px solid #cdbb98;border-left:6px solid #a8402f;border-radius:4px;padding:14px}.share-card p{margin:0 0 8px}.share-card input{margin-bottom:4px}.share-card .sub:empty{display:none}
 .modal{position:fixed;inset:0;z-index:10;background:rgba(59,47,36,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 main.wide{max-width:960px}.count{text-align:center;margin:0 0 8px;font-size:14px}
 .stage{position:relative;width:100%;aspect-ratio:16/9;background:#0b1420;overflow:hidden}.stage canvas{display:block}

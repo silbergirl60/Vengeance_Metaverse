@@ -56,6 +56,7 @@ export const playPage: Page = {
       ),
     );
     el.classList.add("wide");
+    document.body.classList.add("night");
     el.append(count, stage, msg, burnBtn, emoteBar);
 
     const later = (fn: () => void, ms: number) => {
@@ -150,6 +151,7 @@ export const playPage: Page = {
       timers.forEach(clearTimeout);
       timers.clear();
       el.classList.remove("wide");
+      document.body.classList.remove("night");
     };
   },
 };

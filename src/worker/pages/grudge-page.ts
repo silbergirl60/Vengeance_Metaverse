@@ -40,7 +40,7 @@ grudgePage.get("/g/:id", async (c) => {
   let buttons = "";
   if ((role === "recipient" || role === "anon") && (g.state === "written" || g.state === "delivered")) {
     buttons =
-      act("accept", `「${h(g.condition)}」 해 줄게 (수락)`, `/api/grudges/${eid}/accept`, "pri") +
+      act("accept", `「${h(g.condition)}」 해 줄게 (수락)`, `/api/grudges/${eid}/accept`, "ok") +
       act("decline", "억울함", `/api/grudges/${eid}/decline`) +
       act("block", "차단", "/api/blocks", "sub", { grudgeId: id }) +
       act("report", "신고", "/api/reports", "sub", { type: "grudge", id });
@@ -64,6 +64,7 @@ grudgePage.get("/g/:id", async (c) => {
       title: `${g.authorNick}님의 사소한 원한`,
       ogTitle: `${g.authorNick}님이 당신에게 사소한 원한을 적었습니다`,
       ogDescription: `${COND_LABEL} ${g.condition}`,
+      hero: role === "author" ? "내가 보낸 원한" : "사소한 원한이 도착했어요",
       body,
       visitors,
       interactive: { viewer: viewer ? "user" : "anon" },

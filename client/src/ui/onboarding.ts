@@ -39,6 +39,7 @@ function recoveryScreen(code: string, done: () => void): HTMLElement {
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(ok, () => {});
   } }, "복사");
   return h("section", { class: "panel" },
+    h("p", { class: "h" }, "복구 코드를 적어 두세요"),
     h("p", {}, "이 코드를 적어 두면 다른 폰에서도 장부를 이어 쓸 수 있어요"),
     h("code", { class: "code" }, code),
     copy,
@@ -61,9 +62,19 @@ function recoverForm(back: () => void, done: () => void): HTMLElement {
       err.textContent = x instanceof ApiError && x.status === 404 ? "복구 코드를 찾을 수 없어요" : errText(x, "잠시 뒤 다시 눌러 주세요");
     }
   } },
+    h("p", { class: "h" }, "복구 코드로 이어하기"),
     h("label", {}, "복구 코드 ", input), err,
     h("button", { class: "pri", type: "submit" }, "이어하기"),
     h("button", { type: "button", class: "sub", onclick: back }, "새로 시작하기"),
+  );
+}
+
+/** Title block above the name-tag form: outlined title, nav sticker, animated campfire sprite. */
+export function hero(): HTMLElement {
+  return h("div", { class: "hero" },
+    h("h1", { class: "title" }, "사소한 원한의 서"),
+    h("p", { class: "sticker" }, "서고 · 캠프파이어 · 감사의 난간"),
+    h("div", { class: "fire", role: "img", "aria-label": "모닥불" }),
   );
 }
 
@@ -91,18 +102,18 @@ export function onboardingPage(go: (p: string) => void): Page {
               x instanceof ApiError && x.status === 400 && x.reason === "too_long" ? NICK_TOO_LONG : errText(x, "별명을 다시 확인해 주세요");
           }
         } },
-          h("p", {}, "먼저 이름표부터 달아 주세요"),
+          h("p", { class: "h" }, "먼저 이름표부터 달아 주세요"),
           h("label", {}, "별명 ", nick),
           h("p", { class: "sub hint" }, NICK_HINT),
           pv,
           radios("s", SPECIES, (v) => { sp = v; paint(); }, "sp"),
-          h("p", {}, "한복 색"),
+          h("label", {}, "한복 색"),
           radios("c", COLORS, (v) => { co = v; paint(); }, "co"),
           err,
           h("button", { class: "pri", type: "submit" }, "시작하기"),
           h("a", { href: "#", class: "sub", onclick: (e) => { e.preventDefault(); el.replaceChildren(recoverForm(showCreate, finish)); } }, "복구 코드로 이어하기"),
         );
-        el.replaceChildren(form);
+        el.replaceChildren(hero(), form);
       };
       showCreate();
     },

@@ -37,6 +37,7 @@ export function thanksForm(onSaved: (r: { link: string }) => void): HTMLElement 
         );
       },
     },
+    h("p", { class: "h" }, "고마운 마음 하나 적기"),
     h("label", { for: "t-nick" }, "누구에게?"),
     nick,
     h("label", { for: "t-content" }, "뭐가 고마웠어?"),

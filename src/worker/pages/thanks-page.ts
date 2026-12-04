@@ -27,11 +27,11 @@ thanksPage.get("/t/:id", async (c) => {
     buttons = `<button data-act="share">친구에게 다시 알리기</button>`;
   } else if (!isStranger) {
     buttons =
-      `<button class="pri" data-act="lock" data-u="/api/thanks/${eid}/lock">자물쇠 잠그기</button>` +
+      `<button class="ok" data-act="lock" data-u="/api/thanks/${eid}/lock">자물쇠 잠그기</button>` +
       `<button class="sub" data-act="report" data-u="/api/reports" data-b="${h(JSON.stringify({ type: "thanks", id }))}">신고</button>`;
   }
 
-  const body = `<div class="card"><p class="who">${h(t.authorNick)}님이 ${h(t.recipient_nick)}님에게</p>
+  const body = `<div class="card t"><p class="who">${h(t.authorNick)}님이 ${h(t.recipient_nick)}님에게</p>
 <p class="txt">${h(t.content)}</p>${t.state === "locked" ? `<span class="st">잠겼어요 🔒</span>` : ""}${buttons ? `<div class="acts">${buttons}</div>` : ""}</div>`;
 
   return c.body(
@@ -39,6 +39,7 @@ thanksPage.get("/t/:id", async (c) => {
       title: `${t.authorNick}님의 사소한 감사`,
       ogTitle: `${t.authorNick}님이 당신에게 사소한 감사를 보냈습니다`,
       ogDescription: "자물쇠를 잠가 주세요",
+      hero: isAuthor ? "내가 보낸 고마움" : "고마운 마음이 도착했어요",
       body,
       visitors,
       interactive: { viewer: viewer ? "user" : "anon" },

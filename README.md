@@ -59,6 +59,8 @@ LOCAL 수치는 Cloudflare 엣지를 대표하지 않는다. 로컬 workerd는 �
 
 ## 배포 체크리스트
 
+> 자동 배포: `main`에 푸시하면 GitHub Actions(`.github/workflows/deploy.yml`)가 테스트 → 빌드 → 원격 마이그레이션 → 배포를 한다. 저장소 Actions Secrets에 `CLOUDFLARE_API_TOKEN`(Workers 편집 + D1 편집 권한)이 있어야 한다. 프로덕션 D1(`sasohan`, APAC)은 이미 만들어 `wrangler.jsonc`에 넣어 두었다.
+
 1. D1 만들기: `npx wrangler d1 create sasohan` (스테이징은 `sasohan-staging`) → 나온 `database_id`를 `wrangler.jsonc`에 넣는다(지금은 `00000000-…` 자리표시자; 스테이징은 `env.staging` 블록).
 2. 원격 마이그레이션: `npx wrangler d1 migrations apply DB --remote` (스테이징: `--env staging --remote`).
 3. 비밀 값: `npx wrangler secret put TICKET_SECRET`, `npx wrangler secret put ADMIN_TOKEN` (스테이징은 각각 `--env staging`). 길고 무작위인 값으로.

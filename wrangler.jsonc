@@ -10,7 +10,7 @@
     "run_worker_first": ["/api/*", "/g/*", "/t/*", "/ws/*", "/admin", "/admin/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "sasohan", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "sasohan", "database_id": "3b334cf2-1d1c-4e75-86c0-21b095fa2f32", "migrations_dir": "migrations" }
   ],
   "durable_objects": {
     "bindings": [

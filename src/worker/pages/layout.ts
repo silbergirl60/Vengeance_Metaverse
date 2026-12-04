@@ -12,20 +12,34 @@ export const HANBOK: ReadonlyArray<readonly [string, string, string]> = [
   ["bunhong", "분홍", "#E79BB0"],
 ];
 
-const CSS = `*{box-sizing:border-box}body{margin:0;background:#f3ead7;color:#3b2f24;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
-.bar{position:sticky;top:0;background:#3b2f24;color:#f3ead7;text-align:center;font-size:13px;padding:8px}
-main{max-width:480px;margin:0 auto;padding:20px 16px 48px}
-.card{background:#fffaf0;border:1px solid #cdbb98;border-left:6px solid #a8402f;border-radius:4px;padding:20px;box-shadow:0 2px 0 #cdbb98}
-.who{font-size:14px;color:#7a6650;margin:0 0 8px}.txt{font-size:20px;margin:8px 0;word-break:break-word}.cond{margin:12px 0 0;padding-top:10px;border-top:1px dashed #cdbb98;word-break:break-word}
-.st{display:inline-block;margin-top:12px;font-size:13px;color:#a8402f}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+const CSS = `:root{--ink:#1b1525;--page:#fff6ee;--ember:#ff7a45;--ember-d:#e2552a;--peach:#ffe9dc;--dot:#ffc4a8;--paper:#fff3c4;--lime:#cbffa5;--muted:#6d6378;--jua:"Jua","IBM Plex Sans KR",sans-serif}
+*{box-sizing:border-box}html{background:var(--page)}body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+background:linear-gradient(transparent 0 360px,var(--page) 360px),radial-gradient(var(--dot) 3px,transparent 3.5px) 0 0/24px 24px,radial-gradient(var(--dot) 3px,transparent 3.5px) 12px 12px/24px 24px,var(--peach);background-repeat:no-repeat,repeat,repeat}
+.bar{position:sticky;top:0;z-index:2;background:var(--ink);color:#fffaf2;text-align:center;font-size:12px;font-weight:600;padding:7px 8px}
+main{max-width:480px;margin:0 auto;padding:16px 16px 56px}
+.hero{text-align:center;padding:12px 0 18px}
+.title{margin:0;font:32px/1.25 var(--jua);color:var(--ember);text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 var(--ink),-2px 0 0 var(--ink),2px 0 0 var(--ink),4px 4px 0 var(--ink)}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:8px;padding:18px;box-shadow:3px 3px 0 var(--ink)}.card.t{background:#f0ffe3}
+.who{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 6px}.txt{font-size:20px;font-weight:700;margin:6px 0;word-break:break-word}
+.cond{display:inline-block;margin:8px 0 0;padding:4px 10px;background:#fff;border:1.5px solid var(--ink);border-radius:4px;color:var(--ember-d);font-weight:600;word-break:break-word}
+.st{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:22px}.acts>:not(.sub){flex:1 1 100%;margin-bottom:10px}
 button,.btn,input,select{font:inherit}
-button,.btn{min-height:44px;padding:8px 14px;border:1px solid #3b2f24;border-radius:4px;background:#fffaf0;color:#3b2f24;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
-.pri{background:#a8402f;border-color:#a8402f;color:#fff}.sub{font-size:13px;border-color:#cdbb98;color:#7a6650}
-form,#rc,#bc{margin-top:16px;padding:14px;background:#fffaf0;border:1px solid #cdbb98;border-radius:4px}
-label{display:block;margin:8px 0 2px}input[type=text]{width:100%;padding:8px;border:1px solid #cdbb98;border-radius:4px}
-.hint{margin:2px 0 0;font-size:13px;color:#7a6650}.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:2px}
-code{display:block;font-size:20px;padding:8px;background:#f3ead7;word-break:break-all}[hidden]{display:none!important}.er{color:#a8402f}`;
+button,.btn{min-height:50px;padding:10px 16px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+button:active,.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.pri{background:var(--ember)}.ok{background:var(--lime)}
+.sub{min-height:44px;border:0;background:none;box-shadow:none;padding:8px 4px;font-size:13px;color:var(--muted);text-decoration:underline}
+a.btn.sub{display:inline-flex}
+form,#rc,#bc{margin-top:18px;padding:18px;background:#fff;border:2.5px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--ink)}
+form>p:first-child,#rc>p:first-child,#bc>p:first-child{margin:0 0 6px;font:22px/1.3 var(--jua)}
+label{display:block;margin:10px 0 4px;font-size:14px;font-weight:600}input[type=text]{width:100%;padding:11px 14px;border:2px solid var(--ink);border-radius:8px}
+#ob label:has(input[type=radio]){display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0;padding:6px 12px;border:2px solid var(--ink);border-radius:6px;background:#fff}
+#ob label:has(input:checked){background:#ffd9c7;box-shadow:2px 2px 0 var(--ink)}#ob label input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}#ob label:has(input[type=radio]:focus-visible){outline:3px solid var(--ember);outline-offset:2px}
+#ob>p:not(:first-child):not(.hint):not(.er){margin:12px 0 4px;font-size:14px;font-weight:600}
+form .pri,#rc .pri{width:100%;margin-top:12px}
+.hint{margin:4px 0 0;font-size:12px;color:var(--muted)}.sw{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);vertical-align:-3px}
+code{display:block;font-size:20px;font-weight:700;padding:12px;background:var(--paper);border:2px dashed var(--ink);border-radius:8px;word-break:break-all}[hidden]{display:none!important}.er{color:var(--ember-d);font-weight:600}
+.home{text-align:center;margin-top:24px}`;
 
 export interface LayoutOpts {
   title: string;
@@ -34,6 +48,8 @@ export interface LayoutOpts {
   body: string;
   /** null when the counter is unavailable → neutral bar text. */
   visitors: number | null;
+  /** Big outlined title above the card. */
+  hero?: string;
   /** Include onboarding form + inline client (interactive pages). */
   interactive?: { viewer: "anon" | "user" };
 }
@@ -65,9 +81,11 @@ export function layout(o: LayoutOpts): string {
 <title>${escapeHtml(o.title)}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="사소한 원한의 서">
 <meta property="og:title" content="${escapeHtml(o.ogTitle)}">${desc}
+<meta name="theme-color" content="#1b1525"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&display=swap">
 <style>${CSS}</style></head>
 <body data-viewer="${o.interactive?.viewer ?? "none"}"><div class="bar">${escapeHtml(o.visitors === null ? "사소한 원한의 서" : formatVisitors(o.visitors))}</div>
-<main>${o.body}<p><a class="btn sub" href="/">사소한 원한의 서 열어 보기</a></p>${inter}</main></body></html>`;
+<main>${o.hero ? `<div class="hero"><h1 class="title">${escapeHtml(o.hero)}</h1></div>` : ""}${o.body}<p class="home"><a class="btn sub" href="/">사소한 원한의 서 열어 보기</a></p>${inter}</main></body></html>`;
 }
 
 export const NOT_FOUND_TITLE = "사소한 원한의 서";

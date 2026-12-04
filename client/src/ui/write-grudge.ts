@@ -38,6 +38,7 @@ export function grudgeForm(onSaved: (r: { link: string }) => void): HTMLElement 
         );
       },
     },
+    h("p", { class: "h" }, "사소한 원한 하나 적기"),
     h("label", { for: "g-nick" }, "누구에게?"),
     nick,
     h("label", { for: "g-content" }, "무슨 일?"),

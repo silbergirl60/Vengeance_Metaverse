@@ -11,8 +11,7 @@ const NAV: ReadonlyArray<readonly [string, string]> = [
 export function mountTopBar(el: HTMLElement): () => void {
   const count = h("div", { class: "bar", role: "status" }, " ");
   const nav = h("nav", { class: "nav" });
-  NAV.forEach(([href, label], i) => {
-    if (i) nav.append(" · ");
+  NAV.forEach(([href, label]) => {
     nav.append(h("a", { href, "data-link": true }, label));
   });
   el.replaceChildren(count, nav);

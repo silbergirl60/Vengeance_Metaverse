@@ -27,7 +27,7 @@ export function burnModal(id: string, together: boolean, root: HTMLElement = doc
     h(
       "div",
       { class: "panel" },
-      h("p", {}, "내용도 보여 줄래?"),
+      h("p", { class: "h" }, "내용도 보여 줄래?"),
       h("label", { class: "choice" }, no, "아니요"),
       h("label", { class: "choice" }, yes, "네"),
       h(
@@ -91,7 +91,7 @@ function thanksCard(t: ThanksView, mine: boolean): HTMLElement {
   }
   return h(
     "li",
-    { class: "card" },
+    { class: "card t" },
     h("p", { class: "txt" }, mine ? `${t.recipient_nick}에게: ${t.content}` : `${t.authorNick}의 감사: ${t.content}`),
     mine ? h("p", { class: "state" }, THANKS_LABEL[t.state]) : null,
     ...kids,

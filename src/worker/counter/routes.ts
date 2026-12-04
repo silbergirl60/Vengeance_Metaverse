@@ -29,26 +29,39 @@ export async function getVisitorTotal(env: Env, ctx: Pick<ExecutionContext, "wai
 }
 
 export const VISITOR_TIMEOUT_MS = 150;
+/** How long a load abandoned by the timeout may keep running in the background (waitUntil). */
+const BACKGROUND_LOAD_MS = 10_000;
 /**
- * `load` is indirected so tests can stub a slow/failing counter; `last` is the last total this
- * isolate saw (module scope = isolate memory), the fallback when the counter is slow or down.
+ * `load` is indirected so tests can stub a slow/failing counter; `last`/`lastAt` are the last total
+ * this isolate saw and when (module scope = isolate memory). A total younger than COUNTER_CACHE_S is
+ * served without loading — on *.workers.dev the Cache API is a no-op, so this is the only cache there.
  */
-export const counterHooks: { load: typeof getVisitorTotal; last: number | null } = { load: getVisitorTotal, last: null };
+export const counterHooks: { load: typeof getVisitorTotal; last: number | null; lastAt: number } = {
+  load: getVisitorTotal,
+  last: null,
+  lastAt: 0,
+};
 
 /**
  * Visitor total that never blocks a page: gives up after VISITOR_TIMEOUT_MS (or on error) and falls
  * back to the last value seen by this isolate, or null when there is none (callers render neutral text).
+ * A load that misses the timeout keeps running via waitUntil and fills `last` for the next request.
  */
 export async function visitorTotalSafe(env: Env, ctx: Pick<ExecutionContext, "waitUntil">): Promise<number | null> {
+  if (counterHooks.last !== null && Date.now() - counterHooks.lastAt < COUNTER_CACHE_S * 1000) return counterHooks.last;
+  const load = counterHooks.load(env, ctx).then((total) => {
+    counterHooks.last = total;
+    counterHooks.lastAt = Date.now();
+    return total;
+  });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const total = await Promise.race([
-      counterHooks.load(env, ctx),
+    return await Promise.race([
+      load,
       new Promise<never>((_, rej) => (timer = setTimeout(() => rej(new Error("visitor counter timeout")), VISITOR_TIMEOUT_MS))),
     ]);
-    counterHooks.last = total;
-    return total;
   } catch {
+    ctx.waitUntil(Promise.race([load.catch(() => {}), new Promise((r) => setTimeout(r, BACKGROUND_LOAD_MS))]));
     return counterHooks.last;
   } finally {
     clearTimeout(timer);

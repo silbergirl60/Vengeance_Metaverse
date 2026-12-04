@@ -142,6 +142,24 @@ describe("visitor counter is slow or down", () => {
   const real = counterHooks.load;
   afterEach(() => {
     counterHooks.load = real;
+    counterHooks.lastAt = 0;
+  });
+
+  it("a load slower than the timeout still lands: the next request gets its total without reloading", async () => {
+    counterHooks.last = null;
+    counterHooks.lastAt = 0;
+    let calls = 0;
+    counterHooks.load = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 400));
+      return 777;
+    };
+    const first = await SELF.fetch("https://example.com/api/visitors");
+    expect(first.status).toBe(503);
+    await new Promise((r) => setTimeout(r, 600));
+    const second = await SELF.fetch("https://example.com/api/visitors");
+    expect(await second.json()).toEqual({ total: 777 });
+    expect(calls).toBe(1);
   });
 
   it("slow counter: link pages stay 200 and fast, with the last cached total", async () => {
